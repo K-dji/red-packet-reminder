@@ -53,6 +53,11 @@ class MainActivity : android.app.Activity() {
             Toast.makeText(this, "测试提醒已发出，点击通知即可停止响铃", Toast.LENGTH_LONG).show()
         }
         findViewById<Button>(R.id.btnBattery).setOnClickListener { requestBatteryWhitelist() }
+        findViewById<Button>(R.id.btnUpdate).setOnClickListener {
+            Updater.checkAsync(this, manual = true, activity = this)
+            Toast.makeText(this, "正在后台检查新版本…", Toast.LENGTH_SHORT).show()
+        }
+        Updater.checkAsync(this, manual = false, activity = this)
 
         swAutoGrab.setOnCheckedChangeListener { _, checked ->
             if (updating) return@setOnCheckedChangeListener

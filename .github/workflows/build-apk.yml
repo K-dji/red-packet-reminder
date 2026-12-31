@@ -35,14 +35,14 @@ jobs:
       - name: Push APK to apk branch
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk red-packet-reminder.apk
-          cp app/build/outputs/apk/debug/app-debug.apk red-packet-reminder-v2.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk red-packet-reminder-v2.2.apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           BLOB=$(git hash-object -w red-packet-reminder.apk)
-          BLOB_V21=$(git hash-object -w red-packet-reminder-v2.1.apk)
-          TREE=$(printf '100644 blob %s\tred-packet-reminder.apk\n100644 blob %s\tred-packet-reminder-v2.1.apk\n' "$BLOB" "$BLOB_V21" | git mktree)
-          COMMIT=$(git commit-tree "$TREE" -m "APK v2.1 build of $GITHUB_SHA")
+          BLOB_V22=$(git hash-object -w red-packet-reminder-v2.2.apk)
+          TREE=$(printf '100644 blob %s\tred-packet-reminder.apk\n100644 blob %s\tred-packet-reminder-v2.2.apk\n' "$BLOB" "$BLOB_V22" | git mktree)
+          COMMIT=$(git commit-tree "$TREE" -m "APK v2.2 build of $GITHUB_SHA")
           git push -f origin "$COMMIT:refs/heads/apk"
 
       - name: Show result

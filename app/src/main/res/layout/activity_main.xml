@@ -49,6 +49,12 @@
             android:layout_height="wrap_content"
             android:text="⑤ 允许后台运行（电池优化白名单）" />
 
+        <Button
+            android:id="@+id/btnUpdate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="⑥ 检查新版本" />
+
         <Switch
             android:id="@+id/swAutoGrab"
             android:layout_width="match_parent"
