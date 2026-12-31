@@ -126,6 +126,7 @@ class MainActivity : android.app.Activity() {
         if (BuildConfig.FLAVOR == "sound") {
             statusText.text = when {
                 !listenerOn -> "❌ 未开启通知使用权，请点「①」"
+                !RedPacketListenerService.connected -> "❌ 通知监听未连接，请重开 App 或看底部「测试联通」自检"
                 !Prefs.alert(this) -> "⚠️ 响铃提醒已关闭"
                 else -> "✅ 红包音效提醒已就绪（简短提示音 + 震动）"
             }
@@ -135,8 +136,9 @@ class MainActivity : android.app.Activity() {
 
         val a11yOn = isAccessibilityEnabled()
         statusText.text = when {
-            !a11yOn -> "❌ 未开启无障碍自动领取，请点「②」"
             !listenerOn -> "❌ 未开启通知使用权，请点「①」"
+            !RedPacketListenerService.connected -> "❌ 通知监听未连接，请重开 App 或看底部「测试联通」自检"
+            !a11yOn -> "❌ 未开启无障碍自动领取，请点「②」"
             !Prefs.autoGrab(this) -> "⚠️ 权限就绪，请打开「极速自动领取」开关"
             else -> "✅ 毫秒级自动领取已就绪（延迟 ${delayText()}）"
         }

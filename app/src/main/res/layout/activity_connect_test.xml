@@ -23,6 +23,28 @@
             android:layout_height="wrap_content"
             android:text="开启通知使用权" />
 
+        <Button
+            android:id="@+id/btnConnDiag"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="刷新自检诊断" />
+
+        <TextView
+            android:id="@+id/tvDiag"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="10dp"
+            android:background="#FFFDF9"
+            android:textSize="12sp"
+            android:text="正在自检…" />
+
+        <Switch
+            android:id="@+id/swReadHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="每读到一条微信通知就弹系统提示" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

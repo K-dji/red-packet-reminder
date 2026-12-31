@@ -14,7 +14,8 @@ import java.util.Locale
 object GrabReporter {
 
     private const val CHANNEL_ID = "red_packet_grab_result"
-    private const val NOTIFICATION_ID = 2002
+    private const val NOTIFICATION_ID = 2003
+    private const val DIAG_ID = 2004
     private const val GUARD_MS = 900L
     @Volatile private var lastReportAt = 0L
 
@@ -51,6 +52,24 @@ object GrabReporter {
             if (latencyMs >= 0) append("，耗时 ${latencyMs} ms")
         }
         emit(context, "领取失败", text)
+    }
+
+    /** 轻量读取提示：证明通知监听确实收到微信消息，不响铃不抢占。 */
+    fun hint(context: Context, text: String) {
+        ensureChannel(context)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("联通自检")
+            .setContentText(text.take(120))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setOnlyAlertOnce(true)
+            .build()
+        try {
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .notify(DIAG_ID, notification)
+        } catch (_: Exception) { }
     }
 
     private fun emit(context: Context, title: String, text: String) {

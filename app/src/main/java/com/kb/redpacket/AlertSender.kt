@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -96,8 +97,9 @@ object AlertSender {
             context.contentResolver,
             "enabled_notification_listeners"
         ) ?: return false
+        val component = ComponentName(context, RedPacketListenerService::class.java).flattenToString()
         return flat.split(":").any {
-            it.startsWith(context.packageName)
+            it == component || it.substringBefore("/") == context.packageName
         }
     }
 }

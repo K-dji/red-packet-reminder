@@ -16,6 +16,21 @@ class RedPacketListenerService : NotificationListenerService() {
     companion object {
         private const val WECHAT_PACKAGE = "com.tencent.mm"
         private val KEYWORDS = listOf("微信红包", "[微信红包]", "红包")
+        @Volatile var connected = false
+        @Volatile var receivedWechat = 0
+        @Volatile var lastPostInfo = ""
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        connected = true
+        GrabReporter.ensureChannel(this)
+        GrabReporter.hint(this, "通知监听已连接，可正常读取微信消息")
+    }
+
+    override fun onListenerDisconnected() {
+        connected = false
+        super.onListenerDisconnected()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -27,8 +42,13 @@ class RedPacketListenerService : NotificationListenerService() {
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
         val combined = "$title $text $bigText"
         val isRed = KEYWORDS.any { combined.contains(it, ignoreCase = true) }
+        receivedWechat++
+        lastPostInfo = "${title.ifEmpty { "未知会话" }}｜${(text.ifEmpty { bigText }).take(30)}"
         if (Prefs.liveLog(this)) {
             LiveLog.add(this, title.ifEmpty { "未知会话" }, text.ifEmpty { bigText }, isRed)
+        }
+        if (Prefs.readHint(this)) {
+            GrabReporter.hint(this, "已读到微信通知：$lastPostInfo")
         }
 
         if (!isRed) return

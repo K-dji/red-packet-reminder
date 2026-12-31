@@ -26,6 +26,7 @@ class ConnectivityTestActivity : Activity() {
     private var unobserve: (() -> Unit)? = null
 
     private lateinit var tvStatus: TextView
+    private lateinit var tvDiag: TextView
     private lateinit var tvSingle: TextView
     private lateinit var tvGroup: TextView
     private lateinit var tvRecent: TextView
@@ -39,6 +40,11 @@ class ConnectivityTestActivity : Activity() {
         setContentView(R.layout.activity_connect_test)
 
         tvStatus = findViewById(R.id.tvConnStatus)
+        tvDiag = findViewById(R.id.tvDiag)
+        val swReadHint = findViewById<Switch>(R.id.swReadHint)
+        swReadHint.isChecked = Prefs.readHint(this)
+        swReadHint.setOnCheckedChangeListener { _, checked -> Prefs.set(this, Prefs.KEY_READ_HINT, checked) }
+        findViewById<Button>(R.id.btnConnDiag).setOnClickListener { tvDiag.text = Diag.status(this) }
         tvSingle = findViewById(R.id.tvSingle)
         tvGroup = findViewById(R.id.tvGroup)
         tvRecent = findViewById(R.id.tvRecent)
@@ -69,21 +75,22 @@ class ConnectivityTestActivity : Activity() {
         unobserve = LiveLog.observe { list -> tvLog.post { renderLog(list) } }
         renderSessions()
         renderLog(LiveLog.items(this))
-        tvStatus.text = if (AlertSender.isListenerEnabled(this)) {
-            "通知使用权：✅ 已开启（可实时读取微信通知）"
-        } else {
-            "通知使用权：❌ 未开启，请先点下方按钮勾选「红包手速领取器」"
-        }
+        refreshDiag()
     }
 
     override fun onResume() {
         super.onResume()
         renderSessions()
         renderLog(LiveLog.items(this))
-        tvStatus.text = if (AlertSender.isListenerEnabled(this)) {
-            "通知使用权：✅ 已开启（可实时读取微信通知）"
-        } else {
-            "通知使用权：❌ 未开启，请先点下方按钮勾选「红包手速领取器」"
+        refreshDiag()
+    }
+
+    private fun refreshDiag() {
+        tvDiag.text = Diag.status(this)
+        tvStatus.text = when {
+            !AlertSender.isListenerEnabled(this) -> "通知使用权：❌ 未开启（下方自检显示精确包名）"
+            !RedPacketListenerService.connected -> "通知监听：❌ 未连接，请先退出重进 App 或重启手机"
+            else -> "通知监听：✅ 已连接，已读到 ${RedPacketListenerService.receivedWechat} 条微信通知"
         }
     }
 
