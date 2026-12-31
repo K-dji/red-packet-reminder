@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:gravity="center_horizontal">
+
+    <TextView
+        android:id="@+id/statusText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="18sp"
+        android:paddingBottom="16dp"
+        android:text="正在检查权限状态…" />
+
+    <Button
+        android:id="@+id/btnOpenSettings"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="① 开启通知使用权" />
+
+    <Button
+        android:id="@+id/btnRequestNotif"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="② 允许弹出通知 (Android 13+)" />
+
+    <Button
+        android:id="@+id/btnTest"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="③ 测试提醒效果" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:textSize="14sp"
+        android:lineSpacingExtra="4dp"
+        android:text="使用说明：\n1. 点「① 开启通知使用权」，在系统列表里勾选「红包提醒」\n2. Android 13 及以上再点「② 允许弹出通知」\n3. 点「③ 测试提醒」确认响铃/震动正常\n4. 之后只要微信弹出含「红包」字样的通知，本应用会立即全屏+响铃+震动提醒你，点击后手动去微信开抢\n\n提示：本应用只做提醒，不会自动点击微信，封号风险低；请在系统设置里给微信开启通知，提醒才有效。" />
+
+</LinearLayout>
