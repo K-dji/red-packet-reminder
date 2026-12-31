@@ -46,6 +46,12 @@ object Diag {
             if (RedPacketListenerService.lastPostInfo.isNotEmpty()) {
                 append(" · 最近 ${RedPacketListenerService.lastPostInfo}")
             }
+            append("\n")
+            if (BuildConfig.FLAVOR == "sound") {
+                append("⑧ 后台弹出界面：—（音效版不需要）")
+            } else {
+                append("⑧ 后台弹出界面/悬浮窗：${if (Launcher.canOverlay(context)) "✅ 已允许" else "❌ 未允许（系统会拦截秒跳微信）"}")
+            }
         }
     }
 }

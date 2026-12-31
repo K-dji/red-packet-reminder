@@ -5,5 +5,7 @@
     <item name="delayLabel" type="id" />
     <item name="swAutoGrab" type="id" />
     <item name="swAutoOpen" type="id" />
+    <item name="swAutoReturn" type="id" />
+    <item name="btnOverlay" type="id" />
     <item name="seekDelay" type="id" />
 </resources>

@@ -23,6 +23,7 @@ class MainActivity : android.app.Activity() {
     private var delayLabel: TextView? = null
     private var swAutoGrab: Switch? = null
     private var swAutoOpen: Switch? = null
+    private var swAutoReturn: Switch? = null
     private lateinit var swAlert: Switch
     private var seekDelay: SeekBar? = null
     private var updating = false
@@ -43,6 +44,7 @@ class MainActivity : android.app.Activity() {
         delayLabel = findViewById(R.id.delayLabel)
         swAutoGrab = findViewById(R.id.swAutoGrab)
         swAutoOpen = findViewById(R.id.swAutoOpen)
+        swAutoReturn = findViewById(R.id.swAutoReturn)
         swAlert = findViewById(R.id.swAlert)
         seekDelay = findViewById(R.id.seekDelay)
 
@@ -61,6 +63,17 @@ class MainActivity : android.app.Activity() {
             Toast.makeText(this, "测试提醒已发出，点击通知即可停止响铃", Toast.LENGTH_LONG).show()
         }
         findViewById<Button>(R.id.btnBattery).setOnClickListener { requestBatteryWhitelist() }
+        findViewById<Button?>(R.id.btnOverlay)?.apply {
+            if (BuildConfig.FLAVOR == "sound") visibility = android.view.View.GONE
+            setOnClickListener {
+                Launcher.openOverlaySettings(this@MainActivity)
+                Toast.makeText(
+                    this@MainActivity,
+                    "请允许「后台弹出界面 / 显示在其他应用上层」，返回本页后状态会变成已允许",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
         findViewById<Button>(R.id.btnUpdate).setOnClickListener {
             Updater.checkAsync(this, manual = true, activity = this)
             Toast.makeText(this, "正在后台检查新版本…", Toast.LENGTH_SHORT).show()
@@ -78,6 +91,10 @@ class MainActivity : android.app.Activity() {
         swAutoOpen?.setOnCheckedChangeListener { _, checked ->
             if (updating) return@setOnCheckedChangeListener
             Prefs.set(this, Prefs.KEY_AUTO_OPEN, checked)
+        }
+        swAutoReturn?.setOnCheckedChangeListener { _, checked ->
+            if (updating) return@setOnCheckedChangeListener
+            Prefs.set(this, Prefs.KEY_AUTO_RETURN, checked)
         }
         swAlert.setOnCheckedChangeListener { _, checked ->
             if (updating) return@setOnCheckedChangeListener
@@ -112,6 +129,7 @@ class MainActivity : android.app.Activity() {
         try {
             swAutoGrab?.isChecked = Prefs.autoGrab(this)
             swAutoOpen?.isChecked = Prefs.autoOpen(this)
+            swAutoReturn?.isChecked = Prefs.autoReturn(this)
             swAlert.isChecked = Prefs.alert(this)
             val delay = Prefs.clickDelayMs(this)
             seekDelay?.progress = delay
@@ -122,8 +140,10 @@ class MainActivity : android.app.Activity() {
 
         val listenerOn = AlertSender.isListenerEnabled(this)
         val bgOn = isIgnoringBatteryOptimizations()
+        val overlayOn = Launcher.canOverlay(this)
         val guard = "后台守护：${if (KeepAliveService.isRunning) "运行中" else "未运行"} · " +
-            "电池优化白名单：${if (bgOn) "已加入" else "未加入"} · 开机自启：已启用"
+            "电池优化白名单：${if (bgOn) "已加入" else "未加入"} · 开机自启：已启用" +
+            if (BuildConfig.FLAVOR == "sound") "" else " · 后台弹出：${if (overlayOn) "已允许" else "未允许"}"
 
         if (BuildConfig.FLAVOR == "sound") {
             statusText.text = when {
@@ -142,6 +162,7 @@ class MainActivity : android.app.Activity() {
             !RedPacketListenerService.connected -> "❌ 通知监听未连接，请重开 App 或看底部「测试联通」自检"
             !a11yOn -> "❌ 未开启无障碍自动领取，请点「②」"
             !Prefs.autoGrab(this) -> "⚠️ 权限就绪，请打开「极速自动领取」开关"
+            !overlayOn -> "⚠️ 已开启自动领取，但未允许「后台弹出界面」，系统会拦截秒跳微信；请点上方「允许后台弹出界面」"
             else -> "✅ 毫秒级自动领取已就绪（延迟 ${delayText()}）"
         }
         val latency = Prefs.latencySummary(this)

@@ -62,6 +62,15 @@ app/src/main/java/com/kb/redpacket/
 app/src/main/res/xml/accessibility_config.xml  # 无障碍事件配置
 ```
 
+## v2.2.4 修复（秒跳/自动领取）
+
+- **Android 14+ BAL**：`targetSdk 34` 发送 `PendingIntent` 默认不再继承后台启动权限，`contentIntent.send()` 会被系统静默拦截（Logcat: `Background activity launch blocked!`）。新增 `Launcher.kt`：API 34+ 使用 `ActivityOptions.setPendingIntentBackgroundActivityStartMode(MODE_BACKGROUND_ACTIVITY_START_ALLOWED)` 再 `send(...)`。
+- **后台弹出界面权限**：声明 `SYSTEM_ALERT_WINDOW`（不绘制任何悬浮窗，仅满足 BAL 豁免），主页新增「允许后台弹出界面」按钮（小米优先跳「后台弹出界面」权限页，其他机型跳「显示在其他应用上层」）；诊断新增 ⑧ 项，未授权时主页状态明确提示。
+- **手势兜底修复**：`accessibility_config.xml` 补 `canPerformGestures="true"`，节点 `ACTION_CLICK` 失败时 `dispatchGesture` 才能真正生效。
+- **领完自动返回**：成功/失败/超时确认后自动连按返回离开微信回到原界面（开关「领完自动返回原界面」默认开启）。
+- **动作轨迹**：`Trace.kt` 内存记录最近 40 条自动领取动作（红包通知→条件判断→contentIntent 发送结果→命中节点→耗时→结果页→返回），显示在测试联通页诊断下方，便于定位断在哪一步。
+- 说明：Android 不允许在纯后台点击别的 App 的界面，领取红包必须让微信聊天/红包页短暂显示后点到「开」；本版把显示时间压到最短并在领完自动退回。
+
 ## v2.2.3 修复
 
 - 授权通知使用权后回到 App 自动 `requestRebind` 重绑监听服务，不再需要杀进程重开才显示已连接

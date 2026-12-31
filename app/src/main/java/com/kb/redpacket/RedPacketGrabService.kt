@@ -36,6 +36,7 @@ class RedPacketGrabService : AccessibilityService() {
 
     private class Target(
         val key: String,
+        val label: String,
         val priority: Int,
         val node: AccessibilityNodeInfo?,
         val x: Float,
@@ -129,7 +130,8 @@ class RedPacketGrabService : AccessibilityService() {
             if (!combined.contains("红包")) return
             val intent = notification.contentIntent
             if (intent != null && FastState.tryClaimJump()) {
-                try { intent.send() } catch (_: Exception) { }
+                val ok = Launcher.jump(this, intent)
+                Trace.add("无障碍通知事件：秒跳${if (ok) "已发送" else "发送失败"}")
             }
             return
         }
@@ -221,6 +223,7 @@ class RedPacketGrabService : AccessibilityService() {
                 c.offer(
                     Target(
                         key = key,
+                        label = label,
                         priority = priority,
                         node = actionNode,
                         x = tb.centerX().toFloat(),
@@ -244,6 +247,24 @@ class RedPacketGrabService : AccessibilityService() {
         val ok = target.node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         if (!ok) tap(target.x, target.y)
         else Prefs.incrementGrab(applicationContext)
+        Trace.add("命中「${target.label}」(优先级${target.priority}) 点击耗时 ${costMs}ms，动作=${if (ok) "node" else "手势"}")
+    }
+
+    /** 领取结果确认后自动返回原界面：连按返回直到离开微信（仅当用户开启自动返回）。 */
+    private fun returnToPrevious() {
+        if (!Prefs.autoReturn(applicationContext)) return
+        mainHandler.postDelayed({ goBack(0) }, 80L)
+    }
+
+    private fun goBack(tries: Int) {
+        if (tries > 5) return
+        val pkg = rootInActiveWindow?.packageName?.toString()
+        if (pkg != WECHAT_PACKAGE) {
+            if (tries > 0) Trace.add("已返回原界面")
+            return
+        }
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        mainHandler.postDelayed({ goBack(tries + 1) }, 230L)
     }
 
     /** 点击「开/领取」后轮询结果页，识别金额与成功/失败文案，超时即报领取失败。 */
@@ -261,7 +282,9 @@ class RedPacketGrabService : AccessibilityService() {
                 } else false
                 if (!done && index == delays.lastIndex) {
                     claimPending = false
+                    Trace.add("2.8s 未识别到领取成功 → 提示领取失败")
                     GrabReporter.fail(applicationContext, "未检测到领取成功", claimLatencyMs)
+                    returnToPrevious()
                 }
             }, ms)
         }
@@ -275,14 +298,18 @@ class RedPacketGrabService : AccessibilityService() {
 
         if (FAIL_TEXT.any { joined.contains(it) }) {
             claimPending = false
+            Trace.add("结果页：手慢了/已被领完")
             GrabReporter.fail(applicationContext, "手慢了或红包已被领完", claimLatencyMs)
+            returnToPrevious()
             return true
         }
         val amountCents = parseAmount(texts)
         val success = SUCCESS_TEXT.any { joined.contains(it) } || amountCents != null
         if (!success) return false
         claimPending = false
+        Trace.add("结果页：领取成功，金额=${amountCents?.let { GrabReporter.yuan(it.toLong()) } ?: "未识别"}")
         GrabReporter.success(applicationContext, amountCents, claimLatencyMs)
+        returnToPrevious()
         return true
     }
 

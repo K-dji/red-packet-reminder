@@ -50,6 +50,12 @@
             android:text="⑤ 允许后台运行（电池优化白名单）" />
 
         <Button
+            android:id="@+id/btnOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="允许后台弹出界面（秒跳微信必需）" />
+
+        <Button
             android:id="@+id/btnUpdate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -67,6 +73,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="通知秒跳微信聊天页" />
+
+        <Switch
+            android:id="@+id/swAutoReturn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="领完自动返回原界面（不留在微信）" />
 
         <Switch
             android:id="@+id/swAlert"
@@ -102,7 +114,7 @@
             android:layout_marginTop="16dp"
             android:textSize="13sp"
             android:lineSpacingExtra="3dp"
-            android:text="使用说明：\n1. 点「① 开启通知使用权」，勾选「红包手速领取器」\n2. 点「② 开启自动领取」，在系统无障碍列表里开启本应用\n3. 打开「极速自动领取」，延迟保持 0 ms 即为毫秒级\n4. 点「⑤ 允许后台运行」，并在系统设置里允许自启动/后台弹出界面\n5. 已支持开机自启，重启后自动恢复守护与监听\n\n提示：自动抢红包违反微信用户协议，存在封号风险，请自行评估使用。本应用不上传任何数据。" />
+            android:text="使用说明：\n1. 点「① 开启通知使用权」，勾选「红包手速领取器」\n2. 点「② 开启自动领取」，在系统无障碍列表里开启本应用\n3. 打开「极速自动领取」，延迟保持 0 ms 即为毫秒级\n4. 点「⑤ 允许后台运行」，并点「允许后台弹出界面」允许后台弹出/显示在其他应用上层（否则 Android 10+ 会拦截秒跳微信）；国产 ROM 另需允许自启动\n5. 「领完自动返回原界面」开启时，领完会自动连按返回回到原界面；后台无法静默点击微信，必须让微信红包页短暂显示才能点到「开」\n6. 已支持开机自启，重启后自动恢复守护与监听\n\n提示：自动抢红包违反微信用户协议，存在封号风险，请自行评估使用。本应用不上传任何数据。" />
 
         <Button
             android:id="@+id/btnConnectTest"

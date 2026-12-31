@@ -30,6 +30,7 @@ class ConnectivityTestActivity : Activity() {
     private val statusTicker = object : Runnable {
         override fun run() {
             refreshConnStatus()
+            tvDiag.text = diagText()
             uiHandler.postDelayed(this, 1000L)
         }
     }
@@ -105,9 +106,11 @@ class ConnectivityTestActivity : Activity() {
     }
 
     private fun refreshDiag() {
-        tvDiag.text = Diag.status(this)
+        tvDiag.text = diagText()
         refreshConnStatus()
     }
+
+    private fun diagText(): String = Diag.status(this) + "\n\n自动领取动作轨迹：\n" + Trace.dump()
 
     private fun refreshConnStatus() {
         tvStatus.text = when {

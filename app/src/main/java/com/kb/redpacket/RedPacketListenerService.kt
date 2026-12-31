@@ -81,20 +81,28 @@ class RedPacketListenerService : NotificationListenerService() {
             RedPacketGrabService.isRunning && intent != null
         ) {
             // 600ms 内已被无障碍通道秒跳，直接结束，不再重复跳转或响铃
-            if (!FastState.tryClaimJump()) return
-            try {
-                intent.send()
+            if (!FastState.tryClaimJump()) {
+                Trace.add("红包通知：600ms 内已由另一通道秒跳")
+                return
+            }
+            if (Launcher.jump(this, intent)) {
+                Trace.add("红包通知：contentIntent 已发送（悬浮窗=${Launcher.canOverlay(this)}）")
                 // 只有真正发起自动领取才挂失败兜底；3.2s 内无障碍未回报成功才提示领取失败
                 val seenAt = System.currentTimeMillis()
                 Handler(Looper.getMainLooper()).postDelayed({
                     if (FastState.lastSuccessAt < seenAt && FastState.lastFailAt < seenAt) {
+                        Trace.add("3.2s 未收到成功回报 → 提示领取失败")
                         GrabReporter.fail(this, "未检测到领取成功")
                     }
                 }, 3200L)
                 return
-            } catch (_: Exception) {
-                // 跳转受限时退回响铃提醒
             }
+            Trace.add("红包通知：contentIntent 发送失败，回退响铃")
+        } else {
+            Trace.add(
+                "红包通知跳过自动领取：自动=${Prefs.autoGrab(this)} 秒跳=${Prefs.autoOpen(this)} " +
+                    "无障碍=${RedPacketGrabService.isRunning} intent=${intent != null}"
+            )
         }
 
         if (Prefs.alert(this)) AlertSender.alert(this, "$title：$text")

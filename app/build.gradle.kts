@@ -17,24 +17,24 @@ android {
         create("modern") {
             dimension = "tier"
             applicationId = "com.kb.redpacket"
-            versionCode = 7
-            versionName = "2.2.3"
+            versionCode = 8
+            versionName = "2.2.4"
         }
         create("legacy") {
             dimension = "tier"
             applicationId = "com.kb.redpacket.legacy"
             minSdk = 23
             targetSdk = 27
-            versionCode = 107
-            versionName = "2.2.3-legacy"
+            versionCode = 108
+            versionName = "2.2.4-legacy"
         }
         create("sound") {
             dimension = "tier"
             applicationId = "com.kb.redpacket.sound"
             minSdk = 23
             targetSdk = 27
-            versionCode = 207
-            versionName = "2.2.3-sound"
+            versionCode = 208
+            versionName = "2.2.4-sound"
         }
     }
 
