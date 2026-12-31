@@ -24,8 +24,12 @@ class RedPacketListenerService : NotificationListenerService() {
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
         val combined = "$title $text $bigText"
+        val isRed = KEYWORDS.any { combined.contains(it, ignoreCase = true) }
+        if (Prefs.liveLog(this)) {
+            LiveLog.add(this, title.ifEmpty { "未知会话" }, text.ifEmpty { bigText }, isRed)
+        }
 
-        if (!KEYWORDS.any { combined.contains(it, ignoreCase = true) }) return
+        if (!isRed) return
 
         if (BuildConfig.FLAVOR == "sound") {
             if (Prefs.alert(this)) {
