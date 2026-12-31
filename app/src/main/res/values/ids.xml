@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="btnOpenAccessibility" type="id" />
+    <item name="btnRequestNotif" type="id" />
+    <item name="delayLabel" type="id" />
+    <item name="swAutoGrab" type="id" />
+    <item name="swAutoOpen" type="id" />
+    <item name="seekDelay" type="id" />
+</resources>
