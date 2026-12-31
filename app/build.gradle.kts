@@ -8,11 +8,26 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.kb.redpacket"
-        minSdk = 24
+        minSdk = 23
         targetSdk = 34
-        versionCode = 4
-        versionName = "2.2"
+    }
+
+    flavorDimensions += "tier"
+    productFlavors {
+        create("modern") {
+            dimension = "tier"
+            applicationId = "com.kb.redpacket"
+            versionCode = 4
+            versionName = "2.2"
+        }
+        create("legacy") {
+            dimension = "tier"
+            applicationId = "com.kb.redpacket.legacy"
+            minSdk = 23
+            targetSdk = 27
+            versionCode = 104
+            versionName = "2.2-legacy"
+        }
     }
 
     buildFeatures {

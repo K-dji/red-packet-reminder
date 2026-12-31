@@ -6,8 +6,10 @@ import android.accessibilityservice.GestureDescription
 import android.content.Context
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Parcelable
 import android.os.PowerManager
 import android.service.notification.StatusBarNotification
 import android.view.accessibility.AccessibilityEvent
@@ -106,7 +108,7 @@ class RedPacketGrabService : AccessibilityService() {
 
         //  fastest path: 通知到达瞬间直接跳进聊天，不等 Window 事件
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
-            val sbn = event.parcelableData as? StatusBarNotification
+            val sbn = @Suppress("DEPRECATION") (event.parcelableData as? Parcelable) as? StatusBarNotification
             val intent = sbn?.notification?.contentIntent
             if (intent != null && FastState.tryClaimJump()) {
                 try { intent.send() } catch (_: Exception) { }
@@ -229,6 +231,7 @@ class RedPacketGrabService : AccessibilityService() {
     }
 
     private fun tap(x: Float, y: Float) {
+        if (Build.VERSION.SDK_INT < 24) return
         val path = Path().apply { moveTo(x, y) }
         val stroke = GestureDescription.StrokeDescription(path, 0L, 16L)
         val desc = GestureDescription.Builder().addStroke(stroke).build()

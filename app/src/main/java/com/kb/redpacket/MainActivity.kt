@@ -47,7 +47,10 @@ class MainActivity : android.app.Activity() {
         findViewById<Button>(R.id.btnOpenAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        findViewById<Button>(R.id.btnRequestNotif).setOnClickListener { requestNotifPermission() }
+        findViewById<Button>(R.id.btnRequestNotif).apply {
+            if (Build.VERSION.SDK_INT < 33) visibility = android.view.View.GONE
+            setOnClickListener { requestNotifPermission() }
+        }
         findViewById<Button>(R.id.btnTest).setOnClickListener {
             AlertSender.alert(this, "这是一条测试提醒，说明响铃/震动/全屏都正常 ✅")
             Toast.makeText(this, "测试提醒已发出，点击通知即可停止响铃", Toast.LENGTH_LONG).show()
@@ -124,7 +127,7 @@ class MainActivity : android.app.Activity() {
             else -> "✅ 毫秒级自动领取已就绪（延迟 ${delayText()}）"
         }
         val bgOn = isIgnoringBatteryOptimizations()
-        statsText.text = "已触发领取：${Prefs.grabCount(this)} 次 · 无障碍：${if (a11yOn) "已开启" else "未开启"}\n" +
+        statsText.text = "版本 ${BuildConfig.VERSION_NAME} · 已触发领取：${Prefs.grabCount(this)} 次 · 无障碍：${if (a11yOn) "已开启" else "未开启"}\n" +
             "后台守护：${if (KeepAliveService.isRunning) "运行中" else "未运行"} · 电池优化白名单：${if (bgOn) "已加入" else "未加入"} · 开机自启：已启用"
     }
 

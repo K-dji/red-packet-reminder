@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import androidx.core.app.NotificationCompat
 
 /** 后台常驻守护服务：低优先级静默通知保持进程存活，避免秒抢服务被系统回收。 */
 class KeepAliveService : Service() {
@@ -27,6 +28,7 @@ class KeepAliveService : Service() {
         @Volatile var isRunning = false
 
         fun ensureChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (nm.getNotificationChannel(CHANNEL_ID) != null) return
             nm.createNotificationChannel(
@@ -96,7 +98,7 @@ class KeepAliveService : Service() {
             this, 1, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return android.app.Notification.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("红包手速领取器 · 后台守护中")
             .setContentText("无障碍与通知监听已就绪，可关闭此通知")

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.provider.Settings
@@ -22,6 +23,7 @@ object AlertSender {
     private const val NOTIFICATION_ID = 1001
 
     fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
 
