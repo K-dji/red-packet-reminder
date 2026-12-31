@@ -65,7 +65,6 @@ class RedPacketGrabService : AccessibilityService() {
         isRunning = true
         serviceInfo = serviceInfo?.apply {
             flags = flags or
-                AccessibilityServiceInfo.FLAG_RETRIEVE_WINDOW_CONTENT or
                 AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
                 AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
             notificationTimeout = 0
