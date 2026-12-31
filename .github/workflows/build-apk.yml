@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,23 +30,18 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       # 说明：账号的 Actions Artifact 存储配额易满，故不走 artifact 上传，
-      # 改为把 APK 直接提交到 apk 分支，网页上即可下载。
+      # 改为把 APK 直接提交到 apk 分支（单提交孤儿分支，每次构建整体覆盖），
+      # 网页上即可下载：https://github.com/K-dji/red-packet-reminder/tree/apk
       - name: Push APK to apk branch
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk red-packet-reminder.apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-          git fetch origin apk --depth=1 >/dev/null 2>&1 || true
           BLOB=$(git hash-object -w red-packet-reminder.apk)
           TREE=$(printf '100644 blob %s\tred-packet-reminder.apk\n' "$BLOB" | git mktree)
-          PARENT=$(git rev-parse origin/apk 2>/dev/null || true)
-          if [ -n "$PARENT" ]; then
-            COMMIT=$(git commit-tree "$TREE" -p "$PARENT" -m "APK build of $GITHUB_SHA")
-          else
-            COMMIT=$(git commit-tree "$TREE" -m "APK build of $GITHUB_SHA")
-          fi
-          git push origin "$COMMIT:refs/heads/apk"
+          COMMIT=$(git commit-tree "$TREE" -m "APK build of $GITHUB_SHA")
+          git push -f origin "$COMMIT:refs/heads/apk"
 
       - name: Show result
         run: echo "APK 已提交到 apk 分支：https://github.com/${{ github.repository }}/tree/apk"
