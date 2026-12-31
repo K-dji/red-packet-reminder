@@ -26,6 +26,11 @@ class RedPacketGrabService : AccessibilityService() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastClickKey = ""
     private var lastClickAt = 0L
+    private var claimPending = false
+    private var claimToken = 0
+    private val amountRegex = Regex("""(?:[¥￥]\s*|)(\d{1,6}(?:\.\d{1,2})?)\s*元?""")
+    private val SUCCESS_TEXT = listOf("已存入零钱", "领取成功", "已领取", "抢到了", "已收下", "存入零钱")
+    private val FAIL_TEXT = listOf("手慢了", "已被领完", "已领完", "红包派完了", "已过期", "领取失败", "被抢光", "来晚了", "没抢到")
 
     private class Target(
         val key: String,
@@ -137,6 +142,11 @@ class RedPacketGrabService : AccessibilityService() {
             return
         }
 
+        if (claimPending && inspectResult(root)) {
+            recycle(root)
+            return
+        }
+
         val dm = resources.displayMetrics
         val collector = Collector(dm.widthPixels, dm.heightPixels)
         collect(root, 0, collector)
@@ -226,9 +236,74 @@ class RedPacketGrabService : AccessibilityService() {
     }
 
     private fun execute(target: Target) {
+        if (target.priority >= 90) startResultWatch()
         val ok = target.node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         if (!ok) tap(target.x, target.y)
         else Prefs.incrementGrab(applicationContext)
+    }
+
+    /** 点击「开/领取」后轮询结果页，识别金额与成功/失败文案，超时即报领取失败。 */
+    private fun startResultWatch() {
+        claimPending = true
+        val token = ++claimToken
+        val delays = longArrayOf(120L, 350L, 800L, 1600L, 2800L)
+        delays.forEachIndexed { index, ms ->
+            mainHandler.postDelayed({
+                if (!claimPending || token != claimToken) return@postDelayed
+                val root = rootInActiveWindow
+                val done = if (root != null && root.packageName?.toString() == WECHAT_PACKAGE) {
+                    try { inspectResult(root) } finally { recycle(root) }
+                } else false
+                if (!done && index == delays.lastIndex) {
+                    claimPending = false
+                    GrabReporter.fail(applicationContext, "未检测到领取成功")
+                }
+            }, ms)
+        }
+    }
+
+    private fun inspectResult(root: AccessibilityNodeInfo): Boolean {
+        val texts = ArrayList<String>(48)
+        collectTexts(root, 0, texts)
+        if (texts.isEmpty()) return false
+        val joined = texts.joinToString(" ")
+
+        if (FAIL_TEXT.any { joined.contains(it) }) {
+            claimPending = false
+            GrabReporter.fail(applicationContext, "手慢了或红包已被领完")
+            return true
+        }
+        val amountCents = parseAmount(texts)
+        val success = SUCCESS_TEXT.any { joined.contains(it) } || amountCents != null
+        if (!success) return false
+        claimPending = false
+        GrabReporter.success(applicationContext, amountCents)
+        return true
+    }
+
+    private fun collectTexts(node: AccessibilityNodeInfo?, depth: Int, out: MutableList<String>) {
+        if (node == null || depth > 12 || out.size >= 48) return
+        val t = (node.text?.toString() ?: "").trim()
+        val d = (node.contentDescription?.toString() ?: "").trim()
+        if (t.isNotEmpty()) out.add(t)
+        if (d.isNotEmpty()) out.add(d)
+        for (i in 0 until node.childCount) collectTexts(node.getChild(i), depth + 1, out)
+    }
+
+    private fun parseAmount(texts: List<String>): Int? {
+        var marked: Int? = null
+        var plain: Int? = null
+        for (raw in texts) {
+            val t = raw.replace(",", "").trim()
+            if (t.length > 40) continue
+            val hasSymbol = t.contains("¥") || t.contains("￥") || t.contains("元")
+            val m = amountRegex.find(t) ?: continue
+            val cents = ((m.groupValues[1].toDoubleOrNull() ?: continue) * 100).toInt()
+            if (cents !in 1..10_000_000) continue
+            if (hasSymbol) marked = cents
+            else if (plain == null && t.contains('.')) plain = cents
+        }
+        return marked ?: plain
     }
 
     private fun findClickableParent(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {

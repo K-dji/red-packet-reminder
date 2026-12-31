@@ -11,6 +11,7 @@ object Prefs {
     const val KEY_DELAY = "click_delay_ms"
     const val KEY_COUNT = "grab_count"
     private const val KEY_LATENCY = "click_latencies_ms"
+    private const val KEY_TOTAL_CENTS = "total_amount_cents"
 
     private fun sp(context: Context) =
         context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -21,6 +22,13 @@ object Prefs {
     fun liveLog(context: Context): Boolean = sp(context).getBoolean(KEY_LIVE_LOG, true)
     fun clickDelayMs(context: Context): Int = sp(context).getInt(KEY_DELAY, 0)
     fun grabCount(context: Context): Int = sp(context).getInt(KEY_COUNT, 0)
+    fun totalAmountCents(context: Context): Long = sp(context).getLong(KEY_TOTAL_CENTS, 0L)
+
+    fun addAmountCents(context: Context, cents: Int): Long {
+        val next = totalAmountCents(context) + cents.coerceAtLeast(0)
+        sp(context).edit().putLong(KEY_TOTAL_CENTS, next).apply()
+        return next
+    }
 
     fun set(context: Context, key: String, value: Boolean) {
         sp(context).edit().putBoolean(key, value).apply()
@@ -54,6 +62,7 @@ object Prefs {
 /** 跨服务去重：通知秒跳只执行一次，避免监听服务与无障碍服务重复发送。 */
 object FastState {
     @Volatile var lastJumpAt = 0L
+    @Volatile var lastSuccessAt = 0L
     private const val JUMP_GUARD_MS = 600L
 
     fun tryClaimJump(): Boolean {

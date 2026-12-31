@@ -30,6 +30,7 @@ class MainActivity : android.app.Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         AlertSender.ensureChannel(this)
+        GrabReporter.ensureChannel(this)
         KeepAliveService.ensureChannel(this)
         KeepAliveService.start(this)
 
@@ -140,7 +141,7 @@ class MainActivity : android.app.Activity() {
             else -> "✅ 毫秒级自动领取已就绪（延迟 ${delayText()}）"
         }
         val latency = Prefs.latencySummary(this)
-        statsText.text = "版本 ${BuildConfig.VERSION_NAME} · 已触发领取：${Prefs.grabCount(this)} 次 · 无障碍：${if (a11yOn) "已开启" else "未开启"}\n" +
+        statsText.text = "版本 ${BuildConfig.VERSION_NAME} · 已触发领取：${Prefs.grabCount(this)} 次 · 累计 ${GrabReporter.yuan(Prefs.totalAmountCents(this))} · 无障碍：${if (a11yOn) "已开启" else "未开启"}\n" +
             guard + (if (latency == null) "" else "\n本地点击耗时：$latency")
     }
 

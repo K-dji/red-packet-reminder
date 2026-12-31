@@ -1,6 +1,8 @@
 package com.kb.redpacket
 
 import android.app.Notification
+import android.os.Handler
+import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
@@ -38,6 +40,12 @@ class RedPacketListenerService : NotificationListenerService() {
             }
             return
         }
+
+        // 通知到达后 3.2s 内若无障碍未回报领取成功，则系统提示「领取失败」
+        val seenAt = System.currentTimeMillis()
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (FastState.lastSuccessAt < seenAt) GrabReporter.fail(this, "未检测到领取成功")
+        }, 3200L)
 
         val intent = sbn.notification.contentIntent
         if (Prefs.autoGrab(this) && Prefs.autoOpen(this) &&
