@@ -19,8 +19,6 @@ class MainActivity : android.app.Activity() {
 
     private lateinit var statusText: TextView
     private lateinit var statsText: TextView
-    private lateinit var liveLogText: TextView
-    private var unobserveLog: (() -> Unit)? = null
     private var delayLabel: TextView? = null
     private var swAutoGrab: Switch? = null
     private var swAutoOpen: Switch? = null
@@ -37,18 +35,9 @@ class MainActivity : android.app.Activity() {
 
         statusText = findViewById(R.id.statusText)
         statsText = findViewById(R.id.statsText)
-        liveLogText = findViewById(R.id.liveLogText)
-        liveLogText.movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
-        val swLiveLog = findViewById<Switch>(R.id.swLiveLog)
-        swLiveLog.isChecked = Prefs.liveLog(this)
-        swLiveLog.setOnCheckedChangeListener { _, checked ->
-            Prefs.set(this, Prefs.KEY_LIVE_LOG, checked)
+        findViewById<Button>(R.id.btnConnectTest).setOnClickListener {
+            startActivity(Intent(this, ConnectivityTestActivity::class.java))
         }
-        findViewById<Button>(R.id.btnClearLog).setOnClickListener {
-            LiveLog.clear(this)
-            Toast.makeText(this, "消息记录已清空", Toast.LENGTH_SHORT).show()
-        }
-        unobserveLog = LiveLog.observe { list -> liveLogText.post { renderLiveLog(list) } }
         delayLabel = findViewById(R.id.delayLabel)
         swAutoGrab = findViewById(R.id.swAutoGrab)
         swAutoOpen = findViewById(R.id.swAutoOpen)
@@ -106,22 +95,6 @@ class MainActivity : android.app.Activity() {
     override fun onResume() {
         super.onResume()
         refreshStatus()
-        renderLiveLog(LiveLog.items(this))
-    }
-
-    override fun onDestroy() {
-        unobserveLog?.invoke()
-        super.onDestroy()
-    }
-
-    private fun renderLiveLog(items: List<LiveLog.Item>) {
-        liveLogText.text = if (items.isEmpty()) {
-            "暂无消息，发一条微信试试…"
-        } else {
-            items.takeLast(14).asReversed().joinToString("\n") {
-                "${if (it.red) "[红包] " else ""}${it.time}  ${it.from}｜${it.body.take(70)}"
-            }
-        }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -100,41 +100,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:text="联通测试 · 实时读取微信消息" />
-
-        <Switch
-            android:id="@+id/swLiveLog"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="实时记录通知（仅本机显示）" />
-
-        <Button
-            android:id="@+id/btnClearLog"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="清空消息记录" />
-
-        <TextView
-            android:id="@+id/liveLogText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:padding="12dp"
-            android:background="#FFFDF9"
-            android:maxLines="14"
-            android:scrollbars="vertical"
-            android:textSize="12sp"
-            android:text="暂无消息，发一条微信试试…" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:textSize="13sp"
             android:lineSpacingExtra="3dp"
             android:text="使用说明：\n1. 点「① 开启通知使用权」，勾选「红包手速领取器」\n2. 点「② 开启自动领取」，在系统无障碍列表里开启本应用\n3. 打开「极速自动领取」，延迟保持 0 ms 即为毫秒级\n4. 点「⑤ 允许后台运行」，并在系统设置里允许自启动/后台弹出界面\n5. 已支持开机自启，重启后自动恢复守护与监听\n\n提示：自动抢红包违反微信用户协议，存在封号风险，请自行评估使用。本应用不上传任何数据。" />
+
+        <Button
+            android:id="@+id/btnConnectTest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="⑦ 测试联通（单聊 / 群聊 / 发消息）" />
 
     </LinearLayout>
 </ScrollView>

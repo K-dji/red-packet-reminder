@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/tvConnStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:text="正在检查通知使用权…" />
+
+        <Button
+            android:id="@+id/btnConnPermission"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="开启通知使用权" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:text="① 选择目标会话" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textSize="13sp"
+            android:text="单聊" />
+
+        <TextView
+            android:id="@+id/tvSingle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="6dp"
+            android:background="#FFFDF9"
+            android:textSize="13sp"
+            android:text="（暂无，可在下方添加）" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="13sp"
+            android:text="群聊" />
+
+        <TextView
+            android:id="@+id/tvGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="6dp"
+            android:background="#FFFDF9"
+            android:textSize="13sp"
+            android:text="（暂无，可在下方添加）" />
+
+        <EditText
+            android:id="@+id/etSession"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="输入会话名（好友昵称或群名）"
+            android:inputType="text"
+            android:singleLine="true"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnAddSingle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="加为单聊" />
+
+            <Button
+                android:id="@+id/btnAddGroup"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="加为群聊" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvRecent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="12sp"
+            android:text="自动识别到的最近会话：暂无" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:text="② 发一条测试消息" />
+
+        <EditText
+            android:id="@+id/etMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="测试消息内容"
+            android:inputType="textMultiLine"
+            android:maxLines="3"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnSendWechat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="发到微信（选会话发送）" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnOpenWechat"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="打开微信确认" />
+
+            <Button
+                android:id="@+id/btnCopyMsg"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="复制消息" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:text="③ 实时收到的微信消息" />
+
+        <Switch
+            android:id="@+id/swConnLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="实时记录通知（仅本机显示）" />
+
+        <Button
+            android:id="@+id/btnConnClear"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="清空消息记录" />
+
+        <TextView
+            android:id="@+id/tvConnLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:padding="10dp"
+            android:background="#FFFDF9"
+            android:maxLines="16"
+            android:scrollbars="vertical"
+            android:textSize="12sp"
+            android:text="暂无消息，发一条微信试试…" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textSize="12sp"
+            android:text="用法：点选单聊/群聊 → 点「发到微信」→ 在微信选择该会话发送；可到微信确认消息已发出，本页下方会实时显示收到的微信通知（含群聊/单聊会话名与内容）。" />
+
+    </LinearLayout>
+</ScrollView>
