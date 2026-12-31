@@ -7,26 +7,72 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
+import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : android.app.Activity() {
 
     private lateinit var statusText: TextView
+    private lateinit var statsText: TextView
+    private lateinit var delayLabel: TextView
+    private lateinit var swAutoGrab: Switch
+    private lateinit var swAutoOpen: Switch
+    private lateinit var swAlert: Switch
+    private lateinit var seekDelay: SeekBar
+    private var updating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        AlertSender.ensureChannel(this)
 
         statusText = findViewById(R.id.statusText)
+        statsText = findViewById(R.id.statsText)
+        delayLabel = findViewById(R.id.delayLabel)
+        swAutoGrab = findViewById(R.id.swAutoGrab)
+        swAutoOpen = findViewById(R.id.swAutoOpen)
+        swAlert = findViewById(R.id.swAlert)
+        seekDelay = findViewById(R.id.seekDelay)
+
         findViewById<Button>(R.id.btnOpenSettings).setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        findViewById<Button>(R.id.btnOpenAccessibility).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
         findViewById<Button>(R.id.btnRequestNotif).setOnClickListener { requestNotifPermission() }
         findViewById<Button>(R.id.btnTest).setOnClickListener {
             AlertSender.alert(this, "这是一条测试提醒，说明响铃/震动/全屏都正常 ✅")
             Toast.makeText(this, "测试提醒已发出，点击通知即可停止响铃", Toast.LENGTH_LONG).show()
         }
+
+        swAutoGrab.setOnCheckedChangeListener { _, checked ->
+            if (updating) return@setOnCheckedChangeListener
+            Prefs.set(this, Prefs.KEY_AUTO_GRAB, checked)
+            if (checked && !isAccessibilityEnabled()) {
+                Toast.makeText(this, "请先在系统无障碍设置中开启「红包手速领取器」", Toast.LENGTH_LONG).show()
+            }
+            refreshStatus()
+        }
+        swAutoOpen.setOnCheckedChangeListener { _, checked ->
+            if (updating) return@setOnCheckedChangeListener
+            Prefs.set(this, Prefs.KEY_AUTO_OPEN, checked)
+        }
+        swAlert.setOnCheckedChangeListener { _, checked ->
+            if (updating) return@setOnCheckedChangeListener
+            Prefs.set(this, Prefs.KEY_ALERT, checked)
+        }
+        seekDelay.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                Prefs.setClickDelayMs(this@MainActivity, progress)
+                delayLabel.text = "点击延迟：$progress ms（0 = 最快）"
+            }
+            override fun onStartTrackingTouch(bar: SeekBar?) {}
+            override fun onStopTrackingTouch(bar: SeekBar?) {}
+        })
     }
 
     override fun onResume() {
@@ -36,24 +82,52 @@ class MainActivity : android.app.Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // 点击提醒通知进入本页面时，停止循环响铃
         if (intent.getBooleanExtra("stop_alert", false)) {
             AlertSender.stopAlert(this)
         }
     }
 
     private fun refreshStatus() {
+        updating = true
+        try {
+            swAutoGrab.isChecked = Prefs.autoGrab(this)
+            swAutoOpen.isChecked = Prefs.autoOpen(this)
+            swAlert.isChecked = Prefs.alert(this)
+            val delay = Prefs.clickDelayMs(this)
+            seekDelay.progress = delay
+            delayLabel.text = "点击延迟：$delay ms（0 = 最快）"
+        } finally {
+            updating = false
+        }
+
         val listenerOn = AlertSender.isListenerEnabled(this)
         val notifOn = if (Build.VERSION.SDK_INT >= 33) {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         } else true
+        val a11yOn = isAccessibilityEnabled()
 
         statusText.text = when {
-            !listenerOn -> "❌ 还没开启通知使用权，请点下方「①」"
-            !notifOn -> "⚠️ 已监听通知，但 Android 13+ 还需要允许弹出通知（点「②」）"
-            else -> "✅ 一切就绪！微信红包通知到达时会立刻提醒你"
+            !a11yOn -> "❌ 未开启无障碍自动领取，请点「②」"
+            !listenerOn -> "❌ 未开启通知使用权，请点「①」"
+            !Prefs.autoGrab(this) -> "⚠️ 权限就绪，请打开「极速自动领取」开关"
+            else -> "✅ 毫秒级自动领取已就绪（延迟 ${delayText()}）"
+        }
+        statsText.text = "已触发领取：${Prefs.grabCount(this)} 次 · 无障碍：${if (a11yOn) "已开启" else "未开启"}"
+    }
+
+    private fun isAccessibilityEnabled(): Boolean {
+        if (RedPacketGrabService.isRunning) return true
+        return try {
+            val flat = Settings.Secure.getString(contentResolver, "enabled_accessibility_services") ?: ""
+            flat.split(":").any {
+                it.contains(packageName) && it.contains(RedPacketGrabService::class.java.simpleName)
+            }
+        } catch (_: Exception) {
+            false
         }
     }
+
+    private fun delayText(): String = "${Prefs.clickDelayMs(this)} ms"
 
     private fun requestNotifPermission() {
         if (Build.VERSION.SDK_INT >= 33) {

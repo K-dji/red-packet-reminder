@@ -1,45 +1,48 @@
-# 红包提醒 (Red Packet Reminder)
+# 红包手速领取器 (Red Packet Reminder)
 
-一个**合规**的微信红包即时提醒 Android 应用：
+微信红包**毫秒级**自动领取 Android 应用，由原「红包提醒」升级而来：
 
-- 使用系统正规 API（`NotificationListenerService`）监听你手机上微信的通知
-- 一旦通知内容包含「红包」关键词，立刻**全屏 + 循环响铃 + 震动**提醒你
-- 你点击提醒后手动去微信开抢 —— 只提醒、不自动点击，封号风险低
+- `NotificationListenerService` 监听微信红包通知，**通知到达瞬间**用 `contentIntent` 秒跳进聊天页
+- `AccessibilityService` 监听微信窗口/内容变化（`notificationTimeout=0`），发现「开 / 领取」按钮**在当前回调线程直接点击**，0 ms 延迟无 Handler 调度开销；必要时用 `dispatchGesture` 兜底
+- 可配置点击延迟（默认 0 ms）、通知秒跳、响铃提醒与触发计数
+- 全程只在本机进行，不读取聊天记录、不上传任何数据
 
-> 本应用不模拟任何点击、不操控微信界面、不上传任何数据。
+> 自动抢红包违反微信用户协议，存在封号风险，请自行评估后使用。
 
 ## 获取 APK（无需本地装 Android Studio）
 
-仓库已内置 GitHub Actions 工作流：
+CI 构建后会把 APK 推到 `apk` 分支，直接下载：
+https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk
 
-1. 打开本仓库的 **Actions** 页签
-2. 选择 **Build APK** 工作流，点击进入最新一次运行
-3. 在页面底部的 **Artifacts** 下载 `red-packet-reminder-apk`
-4. 解压得到 APK，传到手机上安装（安装时允许「未知来源应用」）
+也可在 **Actions → Build APK** 查看构建记录。
 
-## 手机端配置（3 步）
+## 手机端配置（4 步）
 
-1. 打开 App，点 **「① 开启通知使用权」**，在系统列表里勾选「红包提醒」
-2. Android 13 及以上再点 **「② 允许弹出通知」**
-3. 点 **「③ 测试提醒」** 确认响铃/震动/全屏正常
+1. 打开 App，点 **「① 开启通知使用权」**，在系统列表里勾选「红包手速领取器」
+2. 点 **「② 开启自动领取」**，在系统无障碍列表里开启「红包手速领取器」
+3. Android 13 及以上再点 **「③ 允许弹出通知」**
+4. 打开 **「极速自动领取」** 开关，点击延迟保持 `0 ms` 即为毫秒级
 
-之后保持微信的通知开关打开即可。锁屏时也会亮屏+响铃提醒。
+## 提速要点
 
-## 提醒效果的关键
-
-- 手机音量（尤其闹钟音量）调大
-- 在系统设置里关闭对本 App 的电池优化，避免后台被杀
-- 部分国产 ROM（小米/华为/OPPO 等）需手动允许「自启动」和「后台弹出界面」
+- 无障碍服务的 `notificationTimeout` 设为 `0`，事件到达即处理
+- 0 ms 延迟时点击在 `onAccessibilityEvent` 回调线程同步执行
+- 搜索到最高优先级的「开」按钮立即提前终止遍历
+- 通知秒跳与窗口点击双通道并行，并用时间戳去重避免重复跳转
+- 国产 ROM 需关闭电池优化、允许自启动与后台运行，否则服务会被系统杀掉
 
 ## 项目结构
 
 ```
 app/src/main/java/com/kb/redpacket/
-├── MainActivity.kt              # 权限引导 + 测试提醒
-├── RedPacketListenerService.kt  # 通知监听 + 红包关键词识别
-└── AlertSender.kt               # 全屏/响铃/震动提醒发送
+├── MainActivity.kt              # 权限引导 + 极速开关/延迟设置
+├── RedPacketListenerService.kt  # 通知监听 + 秒跳聊天页 + 兜底响铃
+├── RedPacketGrabService.kt      # 无障碍识别红包气泡/「开」按钮并点击
+├── AlertSender.kt               # 全屏/响铃/震动提醒发送
+└── Prefs.kt                     # 设置存储 + 跨服务跳转去重
+app/src/main/res/xml/accessibility_config.xml  # 无障碍事件配置
 ```
 
 ## 免责声明
 
-本应用仅供个人使用。自动抢红包类外挂违反微信用户协议且可能导致封号，本项目刻意不做该功能。
+本应用仅供个人技术研究与自用。自动抢红包类工具违反微信用户协议且可能导致账号受限或封禁，使用者需自行承担风险。

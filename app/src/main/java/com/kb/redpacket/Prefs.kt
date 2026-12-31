@@ -1,0 +1,48 @@
+package com.kb.redpacket
+
+import android.content.Context
+
+object Prefs {
+    private const val NAME = "red_packet_prefs"
+    const val KEY_AUTO_GRAB = "auto_grab"
+    const val KEY_AUTO_OPEN = "auto_open"
+    const val KEY_ALERT = "alert"
+    const val KEY_DELAY = "click_delay_ms"
+    const val KEY_COUNT = "grab_count"
+
+    private fun sp(context: Context) =
+        context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+
+    fun autoGrab(context: Context): Boolean = sp(context).getBoolean(KEY_AUTO_GRAB, false)
+    fun autoOpen(context: Context): Boolean = sp(context).getBoolean(KEY_AUTO_OPEN, true)
+    fun alert(context: Context): Boolean = sp(context).getBoolean(KEY_ALERT, true)
+    fun clickDelayMs(context: Context): Int = sp(context).getInt(KEY_DELAY, 0)
+    fun grabCount(context: Context): Int = sp(context).getInt(KEY_COUNT, 0)
+
+    fun set(context: Context, key: String, value: Boolean) {
+        sp(context).edit().putBoolean(key, value).apply()
+    }
+
+    fun setClickDelayMs(context: Context, value: Int) {
+        sp(context).edit().putInt(KEY_DELAY, value).apply()
+    }
+
+    fun incrementGrab(context: Context): Int {
+        val next = grabCount(context) + 1
+        sp(context).edit().putInt(KEY_COUNT, next).apply()
+        return next
+    }
+}
+
+/** 跨服务去重：通知秒跳只执行一次，避免监听服务与无障碍服务重复发送。 */
+object FastState {
+    @Volatile var lastJumpAt = 0L
+    private const val JUMP_GUARD_MS = 600L
+
+    fun tryClaimJump(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastJumpAt < JUMP_GUARD_MS) return false
+        lastJumpAt = now
+        return true
+    }
+}

@@ -1,20 +1,18 @@
 package com.kb.redpacket
 
+import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.app.Notification
 
 /**
- * 监听本机通知（系统正规 API：NotificationListenerService），
- * 当微信的通知内容里出现「红包」关键词时，立即全屏+响铃+震动提醒。
- *
- * 注意：本服务只做提醒，绝不模拟点击、绝不操作微信界面。
+ * 监听本机通知（系统正规 API：NotificationListenerService）。
+ * 命中微信红包通知后立即用 contentIntent 秒跳聊天页（与无障碍服务共享去重），
+ * 未开启自动领取或跳转失败则发出全屏 + 循环响铃 + 震动提醒。
  */
 class RedPacketListenerService : NotificationListenerService() {
 
     companion object {
         private const val WECHAT_PACKAGE = "com.tencent.mm"
-        // 命中任意一个关键词即触发提醒
         private val KEYWORDS = listOf("微信红包", "[微信红包]", "红包")
     }
 
@@ -27,9 +25,20 @@ class RedPacketListenerService : NotificationListenerService() {
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
         val combined = "$title $text $bigText"
 
-        val hit = KEYWORDS.any { combined.contains(it, ignoreCase = true) }
-        if (!hit) return
+        if (!KEYWORDS.any { combined.contains(it, ignoreCase = true) }) return
 
-        AlertSender.alert(this, "$title：$text")
+        val intent = sbn.notification.contentIntent
+        if (Prefs.autoGrab(this) && Prefs.autoOpen(this) &&
+            RedPacketGrabService.isRunning && intent != null && FastState.tryClaimJump()
+        ) {
+            try {
+                intent.send()
+                return
+            } catch (_: Exception) {
+                // 跳转受限时退回响铃提醒
+            }
+        }
+
+        if (Prefs.alert(this)) AlertSender.alert(this, "$title：$text")
     }
 }
