@@ -64,11 +64,13 @@ object AlertSender {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setInsistent(true) // 持续响铃直到用户点击/清除
             .setAutoCancel(true)
             .setFullScreenIntent(pending, true)
             .setContentIntent(pending)
             .build()
+
+        // 循环响铃直到用户点击/清除（FLAG_INSISTENT 需直接写入 flags）
+        notification.flags = notification.flags or android.app.Notification.FLAG_INSISTENT
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         try {
