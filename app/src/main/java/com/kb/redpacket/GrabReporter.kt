@@ -38,7 +38,7 @@ object GrabReporter {
         val total = Prefs.addAmountCents(context, amountCents ?: 0)
         val text = buildString {
             append("有红包已领取")
-            if (amountCents != null && amountCents > 0) append("，本次 ${yuan(amountCents)}")
+            if (amountCents != null && amountCents > 0) append("，本次 ${yuan(amountCents.toLong())}")
             append("，总钱数 ${yuan(total)}")
         }
         emit(context, "有红包已领取", text)
