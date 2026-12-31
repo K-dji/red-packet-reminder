@@ -29,6 +29,7 @@ class RedPacketGrabService : AccessibilityService() {
     private var claimPending = false
     private var claimToken = 0
     private var claimLatencyMs = -1
+    @Volatile private var forceUntil = 0L
     private val amountRegex = Regex("""(?:[¥￥]\s*|)(\d{1,6}(?:\.\d{1,2})?)\s*元?""")
     private val plainAmountRegex = Regex("""\d{1,3}\.\d{2}""")
     private val SUCCESS_TEXT = listOf("已存入零钱", "存入零钱", "领取成功", "抢到了", "已收下")
@@ -49,11 +50,17 @@ class RedPacketGrabService : AccessibilityService() {
         val extras = mutableListOf<AccessibilityNodeInfo>()
 
         fun offer(t: Target) {
-            if (best == null || t.priority > best!!.priority) best = t
+            val cur = best
+            // 同优先级取屏幕更靠下（聊天中最新）的气泡：群聊里多条红包时不会点到上方旧红包
+            if (cur == null || t.priority > cur.priority ||
+                (t.priority == cur.priority && t.y > cur.y)
+            ) {
+                best = t
+            }
         }
 
         fun release(keep: AccessibilityNodeInfo?) {
-            extras.forEach { if (it !== keep) try { it.recycle() } catch (_: Exception) { } }
+            extras.forEach { if (it !== keep) runCatching { it.recycle() } }
             extras.clear()
         }
     }
@@ -61,6 +68,14 @@ class RedPacketGrabService : AccessibilityService() {
     companion object {
         const val WECHAT_PACKAGE = "com.tencent.mm"
         @Volatile var isRunning = false
+        @Volatile private var instance: RedPacketGrabService? = null
+
+        /** ADB 命令 claim 调用：立即扫描当前微信窗口并点击「开 / 领取 / 红包气泡」。 */
+        fun scanNow(): String = try {
+            instance?.scanNowInternal() ?: "hit=0 error=a11y_not_running"
+        } catch (e: Exception) {
+            "hit=0 error=${e.javaClass.simpleName}"
+        }
 
         private val CLAIM_EXACT = listOf("开", "领取", "拆红包", "领取红包", "抢红包")
         private val BUBBLE_TEXT = listOf("[微信红包]", "微信红包", "领取红包")
@@ -76,6 +91,7 @@ class RedPacketGrabService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         isRunning = true
+        instance = this
         KeepAliveService.start(applicationContext)
         serviceInfo = serviceInfo?.apply {
             flags = flags or
@@ -87,6 +103,7 @@ class RedPacketGrabService : AccessibilityService() {
 
     override fun onDestroy() {
         isRunning = false
+        if (instance === this) instance = null
         mainHandler.removeCallbacksAndMessages(null)
         releaseWakeLock()
         super.onDestroy()
@@ -111,13 +128,16 @@ class RedPacketGrabService : AccessibilityService() {
 
     private fun handleEvent(event: AccessibilityEvent?) {
         val startNs = System.nanoTime()
-        if (event == null || !Prefs.autoGrab(applicationContext)) return
+        if (event == null) return
+        val forced = System.currentTimeMillis() < forceUntil
+        if (!forced && !Prefs.autoGrab(applicationContext)) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg != WECHAT_PACKAGE) return
 
         //  fastest path: 通知到达瞬间直接跳进聊天，不等 Window 事件
         //  TYPE_NOTIFICATION_STATE_CHANGED 的 parcelableData 是 android.app.Notification（非 StatusBarNotification）
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            if (!Prefs.autoGrab(applicationContext)) return
             val data = @Suppress("DEPRECATION") event.parcelableData as? Parcelable
             val notification = data as? Notification ?: return
             val extras = notification.extras
@@ -210,8 +230,8 @@ class RedPacketGrabService : AccessibilityService() {
             val exact = CLAIM_EXACT.any { label == it }
             val bubble = BUBBLE_TEXT.any { label.contains(it) }
             if (exact || bubble) {
-                var actionNode: AccessibilityNodeInfo? = if (node.isClickable) node else findClickableParent(node)
-                if (actionNode == null) actionNode = node
+                val actionNode: AccessibilityNodeInfo =
+                    (if (node.isClickable) node else findClickableParent(node)) ?: node
                 val tb = Rect()
                 actionNode.getBoundsInScreen(tb)
                 val priority = when {
@@ -230,7 +250,7 @@ class RedPacketGrabService : AccessibilityService() {
                         y = tb.centerY().toFloat()
                     )
                 )
-                if (actionNode !== node) c.extras.add(actionNode)
+                c.extras.add(actionNode)
             }
         }
 
@@ -239,7 +259,7 @@ class RedPacketGrabService : AccessibilityService() {
         }
     }
 
-    private fun execute(target: Target, startNs: Long) {
+    private fun execute(target: Target, startNs: Long): Int {
         val costMs = ((System.nanoTime() - startNs) / 1_000_000L).toInt().coerceIn(0, 9999)
         Prefs.recordLatency(applicationContext, costMs)
         Prefs.setLastLatencyMs(applicationContext, costMs)
@@ -248,6 +268,51 @@ class RedPacketGrabService : AccessibilityService() {
         if (!ok) tap(target.x, target.y)
         else Prefs.incrementGrab(applicationContext)
         Trace.add("命中「${target.label}」(优先级${target.priority}) 点击耗时 ${costMs}ms，动作=${if (ok) "node" else "手势"}")
+        return costMs
+    }
+
+    /**
+     * ADB 命令 claim：立刻扫描当前微信窗口并点击。
+     * 命中红包气泡会打开红包页，随后 8 秒内无障碍窗口事件继续点击「开」，无需打开自动领取开关。
+     */
+    private fun scanNowInternal(): String {
+        if (!isRunning) return "hit=0 error=a11y_not_running"
+        val root = rootInActiveWindow ?: return "hit=0 error=no_active_window"
+        if (root.packageName?.toString() != WECHAT_PACKAGE) {
+            val p = root.packageName?.toString() ?: "-"
+            recycle(root)
+            return "hit=0 error=not_wechat pkg=$p"
+        }
+        val startNs = System.nanoTime()
+        if (claimPending && inspectResult(root)) {
+            recycle(root)
+            return "hit=0 result=inspected"
+        }
+        val dm = resources.displayMetrics
+        val collector = Collector(dm.widthPixels, dm.heightPixels)
+        collect(root, 0, collector)
+        val target = collector.best
+        if (target == null) {
+            collector.release(null)
+            recycle(root)
+            return "hit=0 reason=no_red_packet_on_screen"
+        }
+        val now = System.currentTimeMillis()
+        val debounce = if (target.priority >= 90) 350L else 900L
+        if (target.key == lastClickKey && now - lastClickAt < debounce) {
+            collector.release(null)
+            recycle(root)
+            return "hit=0 reason=debounced label=${target.label}"
+        }
+        collector.release(target.node)
+        lastClickKey = target.key
+        lastClickAt = now
+        forceUntil = now + 8000L
+        val costMs = execute(target, startNs)
+        recycle(target.node)
+        recycle(root)
+        Trace.add("ADB 命令 claim：点击「${target.label}」耗时 ${costMs}ms")
+        return "hit=1 label=${target.label} priority=${target.priority} ms=$costMs"
     }
 
     /** 领取结果确认后自动返回原界面：连按返回直到离开微信（仅当用户开启自动返回）。 */

@@ -19,6 +19,8 @@ object GrabReporter {
     private const val DIAG_ID = 2004
     private const val GUARD_MS = 900L
     @Volatile private var lastReportAt = 0L
+    /** 最近一次领取结果文案，供 ADB 命令 status 读取。 */
+    @Volatile var lastResultText = ""
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -58,6 +60,7 @@ object GrabReporter {
             append("，总钱数 ${yuan(total)}")
             if (latencyMs >= 0) append("，耗时 ${latencyMs} ms")
         }
+        lastResultText = text
         emit(context, "有红包已领取", text, force = true)
     }
 
@@ -67,6 +70,7 @@ object GrabReporter {
             append("有红包但领取失败（$reason）")
             if (latencyMs >= 0) append("，耗时 ${latencyMs} ms")
         }
+        lastResultText = "领取失败：$text"
         emit(context, "领取失败", text)
     }
 

@@ -62,6 +62,34 @@ app/src/main/java/com/kb/redpacket/
 app/src/main/res/xml/accessibility_config.xml  # 无障碍事件配置
 ```
 
+## v2.2.5：电脑 ADB 命令通道（检测红包 / 触发领取）与群聊修复
+
+USB 调试连接后，电脑端可直接用 `am broadcast` 让 App 返回结果（`am broadcast` 的 `data="..."` 即命令输出，logcat 标签 `KbCmd` 同步打印）：
+
+```bash
+# 包名：modern com.kb.redpacket / legacy com.kb.redpacket.legacy / sound com.kb.redpacket.sound
+# 环境与统计：listener connected a11y overlay auto received reds lastAt lastText grab total lastMs result …
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.STATUS
+# 最近一条微信通知：at=23:30:01.123 red=1 from=群名 text=李四: [微信红包] 恭喜发财
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.LAST
+# 最近一条红包通知
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.RED
+# 开关自动领取
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.AUTO --ez on true
+# 立即扫描当前微信窗口并点击（红包气泡→开），8 秒内自动继续点开红包页的「开」
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.CLAIM
+# 模拟一条微信通知（不依赖真的有人发；加 --ez alert true 触发响铃）
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.FAKE --es from 群名 --es text "[微信红包] 恭喜发财"
+# 动作轨迹 / 清空
+adb shell am broadcast -n com.kb.redpacket/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.TRACE
+```
+
+- Windows 电脑脚本：`packet/rp-cmd.ps1` + `packet/rp.cmd`，放同一目录：`rp.cmd status | watch | last | red | claim | auto on | auto off | open | fake "发送人" "内容" | trace`，兼容版加 `-Variant legacy`，`watch` 每 0.5 秒轮询并在识别到红包时红字打印「检测到红包！」。`fake` 通过 Base64 传中文，避免命令行乱码。
+- 命令通道在「测试联通」页新增开关「允许电脑 ADB 命令通道（调试）」，默认开启；关闭后所有命令返回 `error=cmd_disabled`。
+- 群聊修复：多条红包气泡同优先级时，`Collector.offer` 改为取屏幕 `y` 最大（最下方、最新）的气泡，避免群聊里点到上方已领过的旧红包。
+- 通知识别补充 `EXTRA_SUB_TEXT`、`EXTRA_TEXT_LINES`，兼容合并/折叠通知；`LAST/RED/STATUS` 均记录毫秒时间戳。
+- 群聊限制：群被设为「消息免打扰」或「折叠该群聊」时微信不发出状态栏通知，后台无法检测（无障碍也收不到）；窗口打开着该群时，普通窗口事件仍可扫描到底部最新红包气泡。群聊与单聊共用同一识别/点击/结果确认链路，无法在本环境用真机保证 100% 成功。
+
 ## v2.2.4 修复（秒跳/自动领取）
 
 - **Android 14+ BAL**：`targetSdk 34` 发送 `PendingIntent` 默认不再继承后台启动权限，`contentIntent.send()` 会被系统静默拦截（Logcat: `Background activity launch blocked!`）。新增 `Launcher.kt`：API 34+ 使用 `ActivityOptions.setPendingIntentBackgroundActivityStartMode(MODE_BACKGROUND_ACTIVITY_START_ALLOWED)` 再 `send(...)`。

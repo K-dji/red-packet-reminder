@@ -45,6 +45,13 @@
             android:layout_marginTop="6dp"
             android:text="每读到一条微信通知就弹系统提示" />
 
+        <Switch
+            android:id="@+id/swCmd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="允许电脑 ADB 命令通道（调试）" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

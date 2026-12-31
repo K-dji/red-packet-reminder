@@ -54,6 +54,9 @@ class ConnectivityTestActivity : Activity() {
         val swReadHint = findViewById<Switch>(R.id.swReadHint)
         swReadHint.isChecked = Prefs.readHint(this)
         swReadHint.setOnCheckedChangeListener { _, checked -> Prefs.set(this, Prefs.KEY_READ_HINT, checked) }
+        val swCmd = findViewById<Switch>(R.id.swCmd)
+        swCmd.isChecked = Prefs.cmdEnabled(this)
+        swCmd.setOnCheckedChangeListener { _, checked -> Prefs.set(this, Prefs.KEY_CMD, checked) }
         findViewById<Button>(R.id.btnConnDiag).setOnClickListener { tvDiag.text = Diag.status(this) }
         tvSingle = findViewById(R.id.tvSingle)
         tvGroup = findViewById(R.id.tvGroup)

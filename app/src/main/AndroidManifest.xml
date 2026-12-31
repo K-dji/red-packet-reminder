@@ -52,6 +52,12 @@
             android:name=".KeepAliveService"
             android:exported="false" />
 
+        <!-- ADB 命令通道（调试）：adb shell am broadcast -n <包名>/com.kb.redpacket.CmdReceiver -a com.kb.redpacket.CMD.STATUS -->
+        <receiver
+            android:name=".CmdReceiver"
+            android:exported="true"
+            android:enabled="true" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true"

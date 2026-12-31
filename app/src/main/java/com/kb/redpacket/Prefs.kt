@@ -10,6 +10,7 @@ object Prefs {
     const val KEY_LIVE_LOG = "live_log"
     const val KEY_READ_HINT = "read_hint"
     const val KEY_AUTO_RETURN = "auto_return"
+    const val KEY_CMD = "cmd_enabled"
     const val KEY_DELAY = "click_delay_ms"
     const val KEY_COUNT = "grab_count"
     private const val KEY_LATENCY = "click_latencies_ms"
@@ -25,6 +26,8 @@ object Prefs {
     fun liveLog(context: Context): Boolean = sp(context).getBoolean(KEY_LIVE_LOG, true)
     fun readHint(context: Context): Boolean = sp(context).getBoolean(KEY_READ_HINT, true)
     fun autoReturn(context: Context): Boolean = sp(context).getBoolean(KEY_AUTO_RETURN, true)
+    /** 电脑端 ADB 命令通道：默认开启，可在「测试联通」页关闭。 */
+    fun cmdEnabled(context: Context): Boolean = sp(context).getBoolean(KEY_CMD, true)
     fun clickDelayMs(context: Context): Int = sp(context).getInt(KEY_DELAY, 0)
     fun grabCount(context: Context): Int = sp(context).getInt(KEY_COUNT, 0)
     fun totalAmountCents(context: Context): Long = sp(context).getLong(KEY_TOTAL_CENTS, 0L)

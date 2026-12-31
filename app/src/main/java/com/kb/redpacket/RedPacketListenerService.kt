@@ -8,6 +8,9 @@ import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * 监听本机通知（系统正规 API：NotificationListenerService）。
@@ -19,8 +22,18 @@ class RedPacketListenerService : NotificationListenerService() {
     companion object {
         private const val WECHAT_PACKAGE = "com.tencent.mm"
         private val KEYWORDS = listOf("微信红包", "[微信红包]", "红包")
+        private val timeFmt = object : ThreadLocal<SimpleDateFormat>() {
+            override fun initialValue(): SimpleDateFormat =
+                SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault())
+        }
         @Volatile var connected = false
         @Volatile var receivedWechat = 0
+        @Volatile var redCount = 0
+        @Volatile var lastTime = ""
+        @Volatile var lastFrom = ""
+        @Volatile var lastText = ""
+        @Volatile var lastIsRed = false
+        @Volatile var lastRedAt = ""
         @Volatile var lastPostInfo = ""
 
         /** 授权后主动请求系统重绑监听服务，避免必须强杀重开 App 才 connected。 */
@@ -34,6 +47,42 @@ class RedPacketListenerService : NotificationListenerService() {
                 )
             } catch (_: Exception) { }
         }
+
+        /** 统一记录一条微信通知（真实通知与 ADB 模拟共用），供 status/last 命令读取。 */
+        fun record(context: Context, title: String, body: String, isRed: Boolean) {
+            val at = timeFmt.get()!!.format(Date())
+            val from = title.ifEmpty { "未知会话" }
+            receivedWechat++
+            lastTime = at
+            lastFrom = from
+            lastText = body
+            lastIsRed = isRed
+            lastPostInfo = "$from｜${body.take(30)}"
+            if (isRed) {
+                redCount++
+                lastRedAt = at
+            }
+            if (Prefs.liveLog(context)) LiveLog.add(context, from, body, isRed)
+            if (Prefs.readHint(context)) GrabReporter.hint(context, "已读到微信通知：$lastPostInfo")
+        }
+
+        /** ADB 命令 fake 调用：不依赖系统通知，直接跑一遍红包识别 / 日志 / 可选响铃。 */
+        fun simulate(context: Context, from: String, text: String, alert: Boolean): String {
+            val isRed = KEYWORDS.any { "$from $text".contains(it, ignoreCase = true) }
+            record(context, from, text, isRed)
+            Trace.add("ADB 模拟通知：$from｜$text（红包=${isRed}）")
+            val doAlert = isRed && alert && Prefs.alert(context)
+            if (doAlert) {
+                if (BuildConfig.FLAVOR == "sound") Prefs.incrementGrab(context)
+                AlertSender.alert(context, "$from：$text")
+            }
+            return "simulated=1 red=${if (isRed) 1 else 0} alert=${if (doAlert) 1 else 0} " +
+                "received=$receivedWechat reds=$redCount at=$lastTime " +
+                "from=${clean(from)} text=${clean(text)}"
+        }
+
+        internal fun clean(s: String): String =
+            s.replace('\n', ' ').replace('\r', ' ').replace('"', '\'').trim()
     }
 
     override fun onListenerConnected() {
@@ -55,16 +104,12 @@ class RedPacketListenerService : NotificationListenerService() {
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
-        val combined = "$title $text $bigText"
+        val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString() ?: ""
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.joinToString(" ") { it?.toString() ?: "" } ?: ""
+        val combined = "$title $text $bigText $subText $lines"
         val isRed = KEYWORDS.any { combined.contains(it, ignoreCase = true) }
-        receivedWechat++
-        lastPostInfo = "${title.ifEmpty { "未知会话" }}｜${(text.ifEmpty { bigText }).take(30)}"
-        if (Prefs.liveLog(this)) {
-            LiveLog.add(this, title.ifEmpty { "未知会话" }, text.ifEmpty { bigText }, isRed)
-        }
-        if (Prefs.readHint(this)) {
-            GrabReporter.hint(this, "已读到微信通知：$lastPostInfo")
-        }
+        record(this, title, text.ifEmpty { bigText }, isRed)
 
         if (!isRed) return
 
