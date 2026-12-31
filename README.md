@@ -8,15 +8,17 @@
 - 前台守护服务 + `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` 开机自启，重启后自动恢复
 - 一键申请电池优化白名单，支持后台常驻
 - 抢红包链路全离线本地闭环：检测/点击只依赖系统本地事件、零网络请求，CPU 用 `WakeLock` 防止休眠拖慢，网络波动时由 `NetworkCallback` 立即重武装守护
-- 新版本自动更新：独立后台线程从 `https://k-dji.github.io/packet/version.json` 异步检查（1.5s/3s 超时，6 小时节流），发现新版本自动下载并弹窗安装；离线/弱网静默忽略，不参与红包链路
+- 新版本自动更新：独立后台线程异步检查（1.5s/3s 超时，6 小时节流），modern 读 `version.json`、legacy 读 `version-legacy.json`；离线/弱网静默忽略，不参与红包链路
 - 不读取聊天记录、不上传任何数据；`INTERNET`/`REQUEST_INSTALL_PACKAGES` 仅用于更新
 
 > 自动抢红包违反微信用户协议，存在封号风险，请自行评估后使用。
 
 ## 获取 APK（无需本地装 Android Studio）
 
-CI 构建后会把 APK 推到 `apk` 分支，直接下载（v2.2）：
-https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2.apk
+CI 构建后会把两个 APK 推到 `apk` 分支：
+
+- Android 13+（v2.2，targetSdk 34）：https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2.apk
+- Android 6~12（v2.2-legacy，minSdk 23 / targetSdk 27，独立包名 `com.kb.redpacket.legacy` 可与新版共存，名称「红包手速领取器·兼容版」）：https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.2-legacy.apk
 
 固定链接（始终指向最新版本）：
 https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk
