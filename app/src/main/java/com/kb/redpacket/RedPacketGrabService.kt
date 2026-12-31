@@ -102,6 +102,7 @@ class RedPacketGrabService : AccessibilityService() {
     }
 
     private fun handleEvent(event: AccessibilityEvent?) {
+        val startNs = System.nanoTime()
         if (event == null || !Prefs.autoGrab(applicationContext)) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg != WECHAT_PACKAGE) return
@@ -162,6 +163,7 @@ class RedPacketGrabService : AccessibilityService() {
         if (delay <= 0) {
             // 0 毫秒：直接在回调线程点击，省一次 Handler 调度
             execute(target)
+            Prefs.recordLatency(applicationContext, ((System.nanoTime() - startNs) / 1_000_000L).toInt())
             recycle(target.node)
             recycle(root)
         } else {

@@ -27,6 +27,14 @@ class RedPacketListenerService : NotificationListenerService() {
 
         if (!KEYWORDS.any { combined.contains(it, ignoreCase = true) }) return
 
+        if (BuildConfig.FLAVOR == "sound") {
+            if (Prefs.alert(this)) {
+                Prefs.incrementGrab(this)
+                AlertSender.alert(this, "$title：$text")
+            }
+            return
+        }
+
         val intent = sbn.notification.contentIntent
         if (Prefs.autoGrab(this) && Prefs.autoOpen(this) &&
             RedPacketGrabService.isRunning && intent != null && FastState.tryClaimJump()

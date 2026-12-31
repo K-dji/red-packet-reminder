@@ -22,9 +22,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 object Updater {
 
-    private val MANIFEST_URL = if (BuildConfig.FLAVOR == "legacy")
-        "https://k-dji.github.io/packet/version-legacy.json"
-    else "https://k-dji.github.io/packet/version.json"
+    private val MANIFEST_URL = when (BuildConfig.FLAVOR) {
+        "legacy" -> "https://k-dji.github.io/packet/version-legacy.json"
+        "sound" -> "https://k-dji.github.io/packet/version-sound.json"
+        else -> "https://k-dji.github.io/packet/version.json"
+    }
     private const val PREFS_NAME = "red_packet_updater"
     private const val KEY_LAST_CHECK = "last_check_ms"
     private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L

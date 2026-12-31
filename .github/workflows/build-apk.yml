@@ -27,7 +27,7 @@ jobs:
           gradle-version: '8.6'
 
       - name: Build debug APKs
-        run: gradle assembleModernDebug assembleLegacyDebug --no-daemon
+        run: gradle assembleModernDebug assembleLegacyDebug assembleSoundDebug --no-daemon
 
       # 说明：账号的 Actions Artifact 存储配额易满，故不走 artifact 上传，
       # 改为把 APK 直接提交到 apk 分支（单提交孤儿分支，每次构建整体覆盖），
@@ -37,14 +37,16 @@ jobs:
           cp app/build/outputs/apk/modern/debug/app-modern-debug.apk red-packet-reminder.apk
           cp app/build/outputs/apk/modern/debug/app-modern-debug.apk red-packet-reminder-v2.2.apk
           cp app/build/outputs/apk/legacy/debug/app-legacy-debug.apk red-packet-reminder-v2.2-legacy.apk
+          cp app/build/outputs/apk/sound/debug/app-sound-debug.apk red-packet-reminder-v2.2-sound.apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@github.com"
           git remote set-url origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           BLOB=$(git hash-object -w red-packet-reminder.apk)
           BLOB_V22=$(git hash-object -w red-packet-reminder-v2.2.apk)
           BLOB_L=$(git hash-object -w red-packet-reminder-v2.2-legacy.apk)
-          TREE=$(printf '100644 blob %s\tred-packet-reminder.apk\n100644 blob %s\tred-packet-reminder-v2.2.apk\n100644 blob %s\tred-packet-reminder-v2.2-legacy.apk\n' "$BLOB" "$BLOB_V22" "$BLOB_L" | git mktree)
-          COMMIT=$(git commit-tree "$TREE" -m "APK v2.2 / v2.2-legacy build of $GITHUB_SHA")
+          BLOB_S=$(git hash-object -w red-packet-reminder-v2.2-sound.apk)
+          TREE=$(printf '100644 blob %s\tred-packet-reminder.apk\n100644 blob %s\tred-packet-reminder-v2.2.apk\n100644 blob %s\tred-packet-reminder-v2.2-legacy.apk\n100644 blob %s\tred-packet-reminder-v2.2-sound.apk\n' "$BLOB" "$BLOB_V22" "$BLOB_L" "$BLOB_S" | git mktree)
+          COMMIT=$(git commit-tree "$TREE" -m "APK v2.2 / v2.2-legacy / v2.2-sound build of $GITHUB_SHA")
           git push -f origin "$COMMIT:refs/heads/apk"
 
       - name: Show result

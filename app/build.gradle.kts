@@ -28,6 +28,14 @@ android {
             versionCode = 104
             versionName = "2.2-legacy"
         }
+        create("sound") {
+            dimension = "tier"
+            applicationId = "com.kb.redpacket.sound"
+            minSdk = 23
+            targetSdk = 27
+            versionCode = 204
+            versionName = "2.2-sound"
+        }
     }
 
     buildFeatures {

@@ -19,11 +19,11 @@ class MainActivity : android.app.Activity() {
 
     private lateinit var statusText: TextView
     private lateinit var statsText: TextView
-    private lateinit var delayLabel: TextView
-    private lateinit var swAutoGrab: Switch
-    private lateinit var swAutoOpen: Switch
+    private var delayLabel: TextView? = null
+    private var swAutoGrab: Switch? = null
+    private var swAutoOpen: Switch? = null
     private lateinit var swAlert: Switch
-    private lateinit var seekDelay: SeekBar
+    private var seekDelay: SeekBar? = null
     private var updating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,10 +44,10 @@ class MainActivity : android.app.Activity() {
         findViewById<Button>(R.id.btnOpenSettings).setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
-        findViewById<Button>(R.id.btnOpenAccessibility).setOnClickListener {
+        findViewById<Button?>(R.id.btnOpenAccessibility)?.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        findViewById<Button>(R.id.btnRequestNotif).apply {
+        findViewById<Button?>(R.id.btnRequestNotif)?.apply {
             if (Build.VERSION.SDK_INT < 33) visibility = android.view.View.GONE
             setOnClickListener { requestNotifPermission() }
         }
@@ -62,7 +62,7 @@ class MainActivity : android.app.Activity() {
         }
         Updater.checkAsync(this, manual = false, activity = this)
 
-        swAutoGrab.setOnCheckedChangeListener { _, checked ->
+        swAutoGrab?.setOnCheckedChangeListener { _, checked ->
             if (updating) return@setOnCheckedChangeListener
             Prefs.set(this, Prefs.KEY_AUTO_GRAB, checked)
             if (checked && !isAccessibilityEnabled()) {
@@ -70,7 +70,7 @@ class MainActivity : android.app.Activity() {
             }
             refreshStatus()
         }
-        swAutoOpen.setOnCheckedChangeListener { _, checked ->
+        swAutoOpen?.setOnCheckedChangeListener { _, checked ->
             if (updating) return@setOnCheckedChangeListener
             Prefs.set(this, Prefs.KEY_AUTO_OPEN, checked)
         }
@@ -78,11 +78,11 @@ class MainActivity : android.app.Activity() {
             if (updating) return@setOnCheckedChangeListener
             Prefs.set(this, Prefs.KEY_ALERT, checked)
         }
-        seekDelay.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        seekDelay?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
                 Prefs.setClickDelayMs(this@MainActivity, progress)
-                delayLabel.text = "点击延迟：$progress ms（0 = 最快）"
+                delayLabel?.text = "点击延迟：$progress ms（0 = 最快）"
             }
             override fun onStartTrackingTouch(bar: SeekBar?) {}
             override fun onStopTrackingTouch(bar: SeekBar?) {}
@@ -104,31 +104,41 @@ class MainActivity : android.app.Activity() {
     private fun refreshStatus() {
         updating = true
         try {
-            swAutoGrab.isChecked = Prefs.autoGrab(this)
-            swAutoOpen.isChecked = Prefs.autoOpen(this)
+            swAutoGrab?.isChecked = Prefs.autoGrab(this)
+            swAutoOpen?.isChecked = Prefs.autoOpen(this)
             swAlert.isChecked = Prefs.alert(this)
             val delay = Prefs.clickDelayMs(this)
-            seekDelay.progress = delay
-            delayLabel.text = "点击延迟：$delay ms（0 = 最快）"
+            seekDelay?.progress = delay
+            delayLabel?.text = "点击延迟：$delay ms（0 = 最快）"
         } finally {
             updating = false
         }
 
         val listenerOn = AlertSender.isListenerEnabled(this)
-        val notifOn = if (Build.VERSION.SDK_INT >= 33) {
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        } else true
-        val a11yOn = isAccessibilityEnabled()
+        val bgOn = isIgnoringBatteryOptimizations()
+        val guard = "后台守护：${if (KeepAliveService.isRunning) "运行中" else "未运行"} · " +
+            "电池优化白名单：${if (bgOn) "已加入" else "未加入"} · 开机自启：已启用"
 
+        if (BuildConfig.FLAVOR == "sound") {
+            statusText.text = when {
+                !listenerOn -> "❌ 未开启通知使用权，请点「①」"
+                !Prefs.alert(this) -> "⚠️ 响铃提醒已关闭"
+                else -> "✅ 红包音效提醒已就绪（简短提示音 + 震动）"
+            }
+            statsText.text = "版本 ${BuildConfig.VERSION_NAME} · 已提醒：${Prefs.grabCount(this)} 次\n$guard"
+            return
+        }
+
+        val a11yOn = isAccessibilityEnabled()
         statusText.text = when {
             !a11yOn -> "❌ 未开启无障碍自动领取，请点「②」"
             !listenerOn -> "❌ 未开启通知使用权，请点「①」"
             !Prefs.autoGrab(this) -> "⚠️ 权限就绪，请打开「极速自动领取」开关"
             else -> "✅ 毫秒级自动领取已就绪（延迟 ${delayText()}）"
         }
-        val bgOn = isIgnoringBatteryOptimizations()
+        val latency = Prefs.latencySummary(this)
         statsText.text = "版本 ${BuildConfig.VERSION_NAME} · 已触发领取：${Prefs.grabCount(this)} 次 · 无障碍：${if (a11yOn) "已开启" else "未开启"}\n" +
-            "后台守护：${if (KeepAliveService.isRunning) "运行中" else "未运行"} · 电池优化白名单：${if (bgOn) "已加入" else "未加入"} · 开机自启：已启用"
+            guard + (if (latency == null) "" else "\n本地点击耗时：$latency")
     }
 
     private fun isIgnoringBatteryOptimizations(): Boolean {

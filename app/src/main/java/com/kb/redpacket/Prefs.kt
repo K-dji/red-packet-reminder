@@ -9,6 +9,7 @@ object Prefs {
     const val KEY_ALERT = "alert"
     const val KEY_DELAY = "click_delay_ms"
     const val KEY_COUNT = "grab_count"
+    private const val KEY_LATENCY = "click_latencies_ms"
 
     private fun sp(context: Context) =
         context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -31,6 +32,20 @@ object Prefs {
         val next = grabCount(context) + 1
         sp(context).edit().putInt(KEY_COUNT, next).apply()
         return next
+    }
+
+    private fun latencies(context: Context): List<Int> =
+        (sp(context).getString(KEY_LATENCY, "") ?: "")
+            .split(",").mapNotNull { it.trim().toIntOrNull() }.filter { it in 0..5000 }
+
+    fun recordLatency(context: Context, ms: Int) {
+        val next = (latencies(context) + ms).takeLast(20)
+        sp(context).edit().putString(KEY_LATENCY, next.joinToString(",")).apply()
+    }
+
+    fun latencySummary(context: Context): String? {
+        val arr = latencies(context)
+        return if (arr.isEmpty()) null else "最快 ${arr.min()} ms · 最近 ${arr.last()} ms"
     }
 }
 
