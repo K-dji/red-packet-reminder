@@ -3,6 +3,7 @@ package com.kb.redpacket
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
+import android.app.Notification
 import android.content.Context
 import android.graphics.Path
 import android.graphics.Rect
@@ -11,7 +12,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Parcelable
 import android.os.PowerManager
-import android.service.notification.StatusBarNotification
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -107,9 +107,19 @@ class RedPacketGrabService : AccessibilityService() {
         if (pkg != WECHAT_PACKAGE) return
 
         //  fastest path: 通知到达瞬间直接跳进聊天，不等 Window 事件
+        //  TYPE_NOTIFICATION_STATE_CHANGED 的 parcelableData 是 android.app.Notification（非 StatusBarNotification）
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
-            val sbn = @Suppress("DEPRECATION") (event.parcelableData as? Parcelable) as? StatusBarNotification
-            val intent = sbn?.notification?.contentIntent
+            val data = @Suppress("DEPRECATION") event.parcelableData as? Parcelable
+            val notification = data as? Notification ?: return
+            val extras = notification.extras
+            val combined = listOf(
+                event.text?.joinToString(" ") ?: "",
+                extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "",
+                extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: "",
+                extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
+            ).joinToString(" ")
+            if (!combined.contains("红包")) return
+            val intent = notification.contentIntent
             if (intent != null && FastState.tryClaimJump()) {
                 try { intent.send() } catch (_: Exception) { }
             }
