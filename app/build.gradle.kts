@@ -32,5 +32,6 @@ android {
 }
 
 dependencies {
-    // 零第三方依赖：只使用 Android 官方 API
+    // 仅官方 androidx 基础库（NotificationCompat 等）
+    implementation("androidx.core:core-ktx:1.12.0")
 }
