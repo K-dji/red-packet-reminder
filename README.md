@@ -7,14 +7,15 @@
 - 可配置点击延迟（默认 0 ms）、通知秒跳、响铃提醒与触发计数
 - 前台守护服务 + `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` 开机自启，重启后自动恢复
 - 一键申请电池优化白名单，支持后台常驻
-- 全程只在本机进行，不读取聊天记录、不上传任何数据
+- 全程离线本地闭环：未声明 `INTERNET` 权限，不请求任何网络；检测/点击链路只依赖系统本地事件，CPU 用 `WakeLock` 防止休眠拖慢，网络波动时由 `NetworkCallback` 立即重武装守护
+- 不读取聊天记录、不上传任何数据
 
 > 自动抢红包违反微信用户协议，存在封号风险，请自行评估后使用。
 
 ## 获取 APK（无需本地装 Android Studio）
 
-CI 构建后会把 APK 推到 `apk` 分支，直接下载（v2.0）：
-https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.0.apk
+CI 构建后会把 APK 推到 `apk` 分支，直接下载（v2.1）：
+https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.1.apk
 
 固定链接（始终指向最新版本）：
 https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk

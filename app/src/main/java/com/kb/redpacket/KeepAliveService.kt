@@ -7,11 +7,19 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 
 /** 后台常驻守护服务：低优先级静默通知保持进程存活，避免秒抢服务被系统回收。 */
 class KeepAliveService : Service() {
+
+    private val rearmHandler = Handler(Looper.getMainLooper())
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     companion object {
         private const val CHANNEL_ID = "red_packet_keep_alive"
@@ -50,6 +58,28 @@ class KeepAliveService : Service() {
         isRunning = true
         ensureChannel(this)
         startForeground(NOTIFICATION_ID, buildNotification())
+        registerNetworkWatch()
+    }
+
+    /** 网络切换/波动时立刻重武装本地守护，保证探测链路不因冷启动产生额外延迟。 */
+    private fun registerNetworkWatch() {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = rearm()
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = rearm()
+            override fun onLost(network: Network) = rearm()
+        }
+        try {
+            cm.registerDefaultNetworkCallback(cb)
+            networkCallback = cb
+        } catch (_: Exception) { }
+    }
+
+    private fun rearm() {
+        rearmHandler.removeCallbacksAndMessages(null)
+        rearmHandler.postDelayed({
+            try { startForeground(NOTIFICATION_ID, buildNotification()) } catch (_: Exception) { }
+        }, 200L)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -78,6 +108,14 @@ class KeepAliveService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        rearmHandler.removeCallbacksAndMessages(null)
+        networkCallback?.let { cb ->
+            try {
+                (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
+                    .unregisterNetworkCallback(cb)
+            } catch (_: Exception) { }
+        }
+        networkCallback = null
         super.onDestroy()
     }
 

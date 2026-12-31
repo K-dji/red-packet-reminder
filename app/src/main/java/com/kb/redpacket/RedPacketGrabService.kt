@@ -3,10 +3,12 @@ package com.kb.redpacket
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
+import android.content.Context
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.service.notification.StatusBarNotification
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -19,6 +21,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 class RedPacketGrabService : AccessibilityService() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var wakeLock: PowerManager.WakeLock? = null
     private var lastClickKey = ""
     private var lastClickAt = 0L
 
@@ -75,10 +78,28 @@ class RedPacketGrabService : AccessibilityService() {
     override fun onDestroy() {
         isRunning = false
         mainHandler.removeCallbacksAndMessages(null)
+        releaseWakeLock()
         super.onDestroy()
     }
 
+    private fun acquireWakeLock() {
+        if (wakeLock == null) {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kb:redpacket_fast")
+        }
+        try { wakeLock?.acquire(1500L) } catch (_: Exception) { }
+    }
+
+    private fun releaseWakeLock() {
+        try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (_: Exception) { }
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        acquireWakeLock()
+        try { handleEvent(event) } finally { releaseWakeLock() }
+    }
+
+    private fun handleEvent(event: AccessibilityEvent?) {
         if (event == null || !Prefs.autoGrab(applicationContext)) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg != WECHAT_PACKAGE) return
