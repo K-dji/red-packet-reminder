@@ -10,6 +10,7 @@
 - 抢红包链路全离线本地闭环：检测/点击只依赖系统本地事件、零网络请求，CPU 用 `WakeLock` 防止休眠拖慢，网络波动时由 `NetworkCallback` 立即重武装守护
 - 新版本自动更新：独立后台线程异步检查（1.5s/3s 超时，6 小时节流），modern / legacy / sound 分别读 `version.json`、`version-legacy.json`、`version-sound.json`；离线/弱网静默忽略，不参与红包链路
 - 内置 0.24s 简短提示音 `res/raw/rp_alert.wav`（渠道 `red_packet_alert_v2`）；速点版在 App 统计行显示真机本地点击耗时（最快 / 最近毫秒）
+- 联通自测：`LiveLog.kt` 实时记录微信各群聊/单聊通知的时间、会话名与内容（仅本机 SharedPreferences，可开关/清空），用于确认通知监听是否正常工作
 - 不读取聊天记录、不上传任何数据；`INTERNET`/`REQUEST_INSTALL_PACKAGES` 仅用于更新
 
 > 自动抢红包违反微信用户协议，存在封号风险，请自行评估后使用。
