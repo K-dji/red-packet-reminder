@@ -33,19 +33,24 @@ object GrabReporter {
         nm.createNotificationChannel(ch)
     }
 
-    fun success(context: Context, amountCents: Int?) {
+    fun success(context: Context, amountCents: Int?, latencyMs: Int = -1) {
         FastState.lastSuccessAt = System.currentTimeMillis()
         val total = Prefs.addAmountCents(context, amountCents ?: 0)
         val text = buildString {
             append("有红包已领取")
             if (amountCents != null && amountCents > 0) append("，本次 ${yuan(amountCents.toLong())}")
             append("，总钱数 ${yuan(total)}")
+            if (latencyMs >= 0) append("，耗时 ${latencyMs} ms")
         }
         emit(context, "有红包已领取", text)
     }
 
-    fun fail(context: Context, reason: String = "未领取到") {
-        emit(context, "领取失败", "有红包但领取失败（$reason）")
+    fun fail(context: Context, reason: String = "未领取到", latencyMs: Int = -1) {
+        val text = buildString {
+            append("有红包但领取失败（$reason）")
+            if (latencyMs >= 0) append("，耗时 ${latencyMs} ms")
+        }
+        emit(context, "领取失败", text)
     }
 
     private fun emit(context: Context, title: String, text: String) {

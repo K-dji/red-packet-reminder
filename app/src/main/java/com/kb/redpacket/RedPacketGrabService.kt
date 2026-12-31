@@ -28,6 +28,7 @@ class RedPacketGrabService : AccessibilityService() {
     private var lastClickAt = 0L
     private var claimPending = false
     private var claimToken = 0
+    private var claimLatencyMs = -1
     private val amountRegex = Regex("""(?:[¥￥]\s*|)(\d{1,6}(?:\.\d{1,2})?)\s*元?""")
     private val SUCCESS_TEXT = listOf("已存入零钱", "领取成功", "已领取", "抢到了", "已收下", "存入零钱")
     private val FAIL_TEXT = listOf("手慢了", "已被领完", "已领完", "红包派完了", "已过期", "领取失败", "被抢光", "来晚了", "没抢到")
@@ -172,14 +173,13 @@ class RedPacketGrabService : AccessibilityService() {
         val delay = Prefs.clickDelayMs(applicationContext)
         if (delay <= 0) {
             // 0 毫秒：直接在回调线程点击，省一次 Handler 调度
-            execute(target)
-            Prefs.recordLatency(applicationContext, ((System.nanoTime() - startNs) / 1_000_000L).toInt())
+            execute(target, startNs)
             recycle(target.node)
             recycle(root)
         } else {
             mainHandler.postDelayed({
                 try {
-                    execute(target)
+                    execute(target, startNs)
                 } finally {
                     recycle(target.node)
                     recycle(root)
@@ -235,16 +235,20 @@ class RedPacketGrabService : AccessibilityService() {
         }
     }
 
-    private fun execute(target: Target) {
-        if (target.priority >= 90) startResultWatch()
+    private fun execute(target: Target, startNs: Long) {
+        val costMs = ((System.nanoTime() - startNs) / 1_000_000L).toInt().coerceIn(0, 9999)
+        Prefs.recordLatency(applicationContext, costMs)
+        Prefs.setLastLatencyMs(applicationContext, costMs)
+        if (target.priority >= 90) startResultWatch(costMs)
         val ok = target.node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         if (!ok) tap(target.x, target.y)
         else Prefs.incrementGrab(applicationContext)
     }
 
     /** 点击「开/领取」后轮询结果页，识别金额与成功/失败文案，超时即报领取失败。 */
-    private fun startResultWatch() {
+    private fun startResultWatch(latencyMs: Int) {
         claimPending = true
+        claimLatencyMs = latencyMs
         val token = ++claimToken
         val delays = longArrayOf(120L, 350L, 800L, 1600L, 2800L)
         delays.forEachIndexed { index, ms ->
@@ -256,7 +260,7 @@ class RedPacketGrabService : AccessibilityService() {
                 } else false
                 if (!done && index == delays.lastIndex) {
                     claimPending = false
-                    GrabReporter.fail(applicationContext, "未检测到领取成功")
+                    GrabReporter.fail(applicationContext, "未检测到领取成功", claimLatencyMs)
                 }
             }, ms)
         }
@@ -270,14 +274,14 @@ class RedPacketGrabService : AccessibilityService() {
 
         if (FAIL_TEXT.any { joined.contains(it) }) {
             claimPending = false
-            GrabReporter.fail(applicationContext, "手慢了或红包已被领完")
+            GrabReporter.fail(applicationContext, "手慢了或红包已被领完", claimLatencyMs)
             return true
         }
         val amountCents = parseAmount(texts)
         val success = SUCCESS_TEXT.any { joined.contains(it) } || amountCents != null
         if (!success) return false
         claimPending = false
-        GrabReporter.success(applicationContext, amountCents)
+        GrabReporter.success(applicationContext, amountCents, claimLatencyMs)
         return true
     }
 

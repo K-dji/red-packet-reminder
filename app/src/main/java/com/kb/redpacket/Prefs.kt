@@ -12,6 +12,7 @@ object Prefs {
     const val KEY_COUNT = "grab_count"
     private const val KEY_LATENCY = "click_latencies_ms"
     private const val KEY_TOTAL_CENTS = "total_amount_cents"
+    private const val KEY_LAST_LATENCY = "last_click_latency_ms"
 
     private fun sp(context: Context) =
         context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
@@ -23,6 +24,10 @@ object Prefs {
     fun clickDelayMs(context: Context): Int = sp(context).getInt(KEY_DELAY, 0)
     fun grabCount(context: Context): Int = sp(context).getInt(KEY_COUNT, 0)
     fun totalAmountCents(context: Context): Long = sp(context).getLong(KEY_TOTAL_CENTS, 0L)
+    fun lastLatencyMs(context: Context): Int = sp(context).getInt(KEY_LAST_LATENCY, -1)
+    fun setLastLatencyMs(context: Context, ms: Int) {
+        sp(context).edit().putInt(KEY_LAST_LATENCY, ms).apply()
+    }
 
     fun addAmountCents(context: Context, cents: Int): Long {
         val next = totalAmountCents(context) + cents.coerceAtLeast(0)
