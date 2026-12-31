@@ -14,6 +14,7 @@ import java.util.Locale
 object GrabReporter {
 
     private const val CHANNEL_ID = "red_packet_grab_result"
+    private const val HINT_CHANNEL_ID = "red_packet_conn_hint"
     private const val NOTIFICATION_ID = 2003
     private const val DIAG_ID = 2004
     private const val GUARD_MS = 900L
@@ -22,16 +23,30 @@ object GrabReporter {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
-        val ch = NotificationChannel(
-            CHANNEL_ID,
-            "红包领取结果",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "提示有红包已领取及总钱数，或领取失败"
-            enableVibration(true)
+        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+            val ch = NotificationChannel(
+                CHANNEL_ID,
+                "红包领取结果",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "提示有红包已领取及总钱数，或领取失败"
+                enableVibration(true)
+            }
+            nm.createNotificationChannel(ch)
         }
-        nm.createNotificationChannel(ch)
+        if (nm.getNotificationChannel(HINT_CHANNEL_ID) == null) {
+            val hint = NotificationChannel(
+                HINT_CHANNEL_ID,
+                "联通自检",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "测试联通时实时显示读到的微信通知，静默不响铃"
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+            }
+            nm.createNotificationChannel(hint)
+        }
     }
 
     fun success(context: Context, amountCents: Int?, latencyMs: Int = -1) {
@@ -43,10 +58,11 @@ object GrabReporter {
             append("，总钱数 ${yuan(total)}")
             if (latencyMs >= 0) append("，耗时 ${latencyMs} ms")
         }
-        emit(context, "有红包已领取", text)
+        emit(context, "有红包已领取", text, force = true)
     }
 
     fun fail(context: Context, reason: String = "未领取到", latencyMs: Int = -1) {
+        FastState.lastFailAt = System.currentTimeMillis()
         val text = buildString {
             append("有红包但领取失败（$reason）")
             if (latencyMs >= 0) append("，耗时 ${latencyMs} ms")
@@ -54,17 +70,18 @@ object GrabReporter {
         emit(context, "领取失败", text)
     }
 
-    /** 轻量读取提示：证明通知监听确实收到微信消息，不响铃不抢占。 */
+    /** 轻量读取提示：证明通知监听确实收到微信消息，走静默低优先级渠道，不响铃不抢占。 */
     fun hint(context: Context, text: String) {
         ensureChannel(context)
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, HINT_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("联通自检")
             .setContentText(text.take(120))
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOnlyAlertOnce(true)
+            .setSilent(true)
             .build()
         try {
             (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
@@ -72,9 +89,9 @@ object GrabReporter {
         } catch (_: Exception) { }
     }
 
-    private fun emit(context: Context, title: String, text: String) {
+    private fun emit(context: Context, title: String, text: String, force: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (now - lastReportAt < GUARD_MS) return
+        if (!force && now - lastReportAt < GUARD_MS) return
         lastReportAt = now
         ensureChannel(context)
 

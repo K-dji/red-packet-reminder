@@ -70,6 +70,7 @@ object Prefs {
 object FastState {
     @Volatile var lastJumpAt = 0L
     @Volatile var lastSuccessAt = 0L
+    @Volatile var lastFailAt = 0L
     private const val JUMP_GUARD_MS = 600L
 
     fun tryClaimJump(): Boolean {

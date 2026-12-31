@@ -19,6 +19,7 @@ object LiveLog {
     private val fmt = SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault())
     private val listeners = CopyOnWriteArrayList<(List<Item>) -> Unit>()
 
+    @Synchronized
     fun add(context: Context, from: String, body: String, red: Boolean) {
         val item = Item(fmt.format(Date()), from, body, red)
         val next = (items(context) + item).takeLast(MAX)
@@ -26,6 +27,7 @@ object LiveLog {
         listeners.forEach { runCatching { it(next) } }
     }
 
+    @Synchronized
     fun items(context: Context): List<Item> {
         val raw = context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -46,6 +48,7 @@ object LiveLog {
         }
     }
 
+    @Synchronized
     fun clear(context: Context) {
         save(context, emptyList())
         listeners.forEach { runCatching { it(emptyList()) } }

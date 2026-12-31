@@ -7,6 +7,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
@@ -24,6 +26,13 @@ class ConnectivityTestActivity : Activity() {
     private val fmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
     private val prefs by lazy { getSharedPreferences("red_packet_test_sessions", Context.MODE_PRIVATE) }
     private var unobserve: (() -> Unit)? = null
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val statusTicker = object : Runnable {
+        override fun run() {
+            refreshConnStatus()
+            uiHandler.postDelayed(this, 1000L)
+        }
+    }
 
     private lateinit var tvStatus: TextView
     private lateinit var tvDiag: TextView
@@ -72,7 +81,9 @@ class ConnectivityTestActivity : Activity() {
         }
 
         tvLog.movementMethod = android.text.method.ScrollingMovementMethod.getInstance()
-        unobserve = LiveLog.observe { list -> tvLog.post { renderLog(list) } }
+        unobserve = LiveLog.observe { list ->
+            tvLog.post { renderLog(list); renderSessions(); refreshConnStatus() }
+        }
         renderSessions()
         renderLog(LiveLog.items(this))
         refreshDiag()
@@ -80,21 +91,34 @@ class ConnectivityTestActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        RedPacketListenerService.tryRebind(this)
         renderSessions()
         renderLog(LiveLog.items(this))
         refreshDiag()
+        uiHandler.removeCallbacks(statusTicker)
+        uiHandler.postDelayed(statusTicker, 1000L)
+    }
+
+    override fun onPause() {
+        uiHandler.removeCallbacks(statusTicker)
+        super.onPause()
     }
 
     private fun refreshDiag() {
         tvDiag.text = Diag.status(this)
+        refreshConnStatus()
+    }
+
+    private fun refreshConnStatus() {
         tvStatus.text = when {
             !AlertSender.isListenerEnabled(this) -> "通知使用权：❌ 未开启（下方自检显示精确包名）"
-            !RedPacketListenerService.connected -> "通知监听：❌ 未连接，请先退出重进 App 或重启手机"
+            !RedPacketListenerService.connected -> "通知监听：❌ 未连接（正在自动重绑，也可完全划掉 App 重开）"
             else -> "通知监听：✅ 已连接，已读到 ${RedPacketListenerService.receivedWechat} 条微信通知"
         }
     }
 
     override fun onDestroy() {
+        uiHandler.removeCallbacks(statusTicker)
         unobserve?.invoke()
         super.onDestroy()
     }

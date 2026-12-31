@@ -1,6 +1,7 @@
 package com.kb.redpacket
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -95,6 +96,7 @@ class MainActivity : android.app.Activity() {
 
     override fun onResume() {
         super.onResume()
+        RedPacketListenerService.tryRebind(this)
         refreshStatus()
     }
 
@@ -167,8 +169,9 @@ class MainActivity : android.app.Activity() {
         if (RedPacketGrabService.isRunning) return true
         return try {
             val flat = Settings.Secure.getString(contentResolver, "enabled_accessibility_services") ?: ""
+            val exact = ComponentName(this, RedPacketGrabService::class.java).flattenToString()
             flat.split(":").any {
-                it.contains(packageName) && it.contains(RedPacketGrabService::class.java.simpleName)
+                it == exact || it.substringBefore("/") == packageName
             }
         } catch (_: Exception) {
             false

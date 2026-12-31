@@ -101,7 +101,10 @@ class KeepAliveService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("红包手速领取器 · 后台守护中")
-            .setContentText("无障碍与通知监听已就绪，可关闭此通知")
+            .setContentText(
+                if (BuildConfig.FLAVOR == "sound") "通知监听已就绪，可关闭此通知"
+                else "无障碍与通知监听已就绪，可关闭此通知"
+            )
             .setContentIntent(pending)
             .setOngoing(true)
             .setPriority(Notification.PRIORITY_MIN)

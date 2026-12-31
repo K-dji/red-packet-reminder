@@ -30,7 +30,8 @@ class RedPacketGrabService : AccessibilityService() {
     private var claimToken = 0
     private var claimLatencyMs = -1
     private val amountRegex = Regex("""(?:[¥￥]\s*|)(\d{1,6}(?:\.\d{1,2})?)\s*元?""")
-    private val SUCCESS_TEXT = listOf("已存入零钱", "领取成功", "已领取", "抢到了", "已收下", "存入零钱")
+    private val plainAmountRegex = Regex("""\d{1,3}\.\d{2}""")
+    private val SUCCESS_TEXT = listOf("已存入零钱", "存入零钱", "领取成功", "抢到了", "已收下")
     private val FAIL_TEXT = listOf("手慢了", "已被领完", "已领完", "红包派完了", "已过期", "领取失败", "被抢光", "来晚了", "没抢到")
 
     private class Target(
@@ -299,13 +300,17 @@ class RedPacketGrabService : AccessibilityService() {
         var plain: Int? = null
         for (raw in texts) {
             val t = raw.replace(",", "").trim()
-            if (t.length > 40) continue
-            val hasSymbol = t.contains("¥") || t.contains("￥") || t.contains("元")
-            val m = amountRegex.find(t) ?: continue
-            val cents = ((m.groupValues[1].toDoubleOrNull() ?: continue) * 100).toInt()
+            if (t.length > 24) continue
+            val symbol = t.contains("¥") || t.contains("￥") || t.contains("元")
+            val num = (if (symbol) {
+                amountRegex.find(t)?.groupValues?.get(1)
+            } else {
+                // 无货币符号时要求整段就是「0.88」这种金额，避免把版本号/聊天数字误当金额
+                if (plainAmountRegex.matches(t)) t else null
+            }) ?: continue
+            val cents = ((num.toDoubleOrNull() ?: continue) * 100).toInt()
             if (cents !in 1..10_000_000) continue
-            if (hasSymbol) marked = cents
-            else if (plain == null && t.contains('.')) plain = cents
+            if (symbol) marked = cents else if (plain == null) plain = cents
         }
         return marked ?: plain
     }

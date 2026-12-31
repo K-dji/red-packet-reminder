@@ -33,9 +33,13 @@ object Diag {
         return buildString {
             append("包名：${context.packageName} · ${BuildConfig.VERSION_NAME}\n")
             append("① 通知使用权：${if (granted) "✅ 已精确授予" else "❌ 未授予（当前授权：${entries.joinToString(", ").ifEmpty { "无" }}）"}\n")
-            append("② 通知监听服务：${if (RedPacketListenerService.connected) "✅ 已连接" else "❌ 未连接（授予后需重新打开本 App）"}\n")
+            append("② 通知监听服务：${if (RedPacketListenerService.connected) "✅ 已连接" else "❌ 未连接（回到本页会自动重绑；仍失败请重开 App）"}\n")
             append("③ 本应用通知开关：${if (appNotif) "✅ 允许" else "❌ 被系统关闭，结果提示不会显示"}\n")
-            append("④ 无障碍自动领取：${if (a11yOn) "✅ 已开启" else "❌ 未开启"}\n")
+            if (BuildConfig.FLAVOR == "sound") {
+                append("④ 无障碍自动领取：—（音效版不启用）\n")
+            } else {
+                append("④ 无障碍自动领取：${if (a11yOn) "✅ 已开启" else "❌ 未开启"}\n")
+            }
             append("⑤ 微信是否安装：${if (wechat) "✅ 已安装" else "❌ 未安装"}\n")
             append("⑥ 后台白名单：${if (battery) "已加入" else "未加入"}\n")
             append("⑦ 已读到微信通知：${RedPacketListenerService.receivedWechat} 条")

@@ -1,6 +1,9 @@
 package com.kb.redpacket
 
 import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
@@ -19,6 +22,18 @@ class RedPacketListenerService : NotificationListenerService() {
         @Volatile var connected = false
         @Volatile var receivedWechat = 0
         @Volatile var lastPostInfo = ""
+
+        /** 授权后主动请求系统重绑监听服务，避免必须强杀重开 App 才 connected。 */
+        fun tryRebind(context: Context) {
+            if (connected) return
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+            if (!AlertSender.isListenerEnabled(context)) return
+            try {
+                NotificationListenerService.requestRebind(
+                    ComponentName(context.applicationContext, RedPacketListenerService::class.java)
+                )
+            } catch (_: Exception) { }
+        }
     }
 
     override fun onListenerConnected() {
@@ -61,18 +76,21 @@ class RedPacketListenerService : NotificationListenerService() {
             return
         }
 
-        // 通知到达后 3.2s 内若无障碍未回报领取成功，则系统提示「领取失败」
-        val seenAt = System.currentTimeMillis()
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (FastState.lastSuccessAt < seenAt) GrabReporter.fail(this, "未检测到领取成功")
-        }, 3200L)
-
         val intent = sbn.notification.contentIntent
         if (Prefs.autoGrab(this) && Prefs.autoOpen(this) &&
-            RedPacketGrabService.isRunning && intent != null && FastState.tryClaimJump()
+            RedPacketGrabService.isRunning && intent != null
         ) {
+            // 600ms 内已被无障碍通道秒跳，直接结束，不再重复跳转或响铃
+            if (!FastState.tryClaimJump()) return
             try {
                 intent.send()
+                // 只有真正发起自动领取才挂失败兜底；3.2s 内无障碍未回报成功才提示领取失败
+                val seenAt = System.currentTimeMillis()
+                Handler(Looper.getMainLooper()).postDelayed({
+                    if (FastState.lastSuccessAt < seenAt && FastState.lastFailAt < seenAt) {
+                        GrabReporter.fail(this, "未检测到领取成功")
+                    }
+                }, 3200L)
                 return
             } catch (_: Exception) {
                 // 跳转受限时退回响铃提醒
