@@ -63,6 +63,7 @@ class RedPacketGrabService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         isRunning = true
+        KeepAliveService.start(applicationContext)
         serviceInfo = serviceInfo?.apply {
             flags = flags or
                 AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or

@@ -5,13 +5,18 @@
 - `NotificationListenerService` 监听微信红包通知，**通知到达瞬间**用 `contentIntent` 秒跳进聊天页
 - `AccessibilityService` 监听微信窗口/内容变化（`notificationTimeout=0`），发现「开 / 领取」按钮**在当前回调线程直接点击**，0 ms 延迟无 Handler 调度开销；必要时用 `dispatchGesture` 兜底
 - 可配置点击延迟（默认 0 ms）、通知秒跳、响铃提醒与触发计数
+- 前台守护服务 + `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` 开机自启，重启后自动恢复
+- 一键申请电池优化白名单，支持后台常驻
 - 全程只在本机进行，不读取聊天记录、不上传任何数据
 
 > 自动抢红包违反微信用户协议，存在封号风险，请自行评估后使用。
 
 ## 获取 APK（无需本地装 Android Studio）
 
-CI 构建后会把 APK 推到 `apk` 分支，直接下载：
+CI 构建后会把 APK 推到 `apk` 分支，直接下载（v2.0）：
+https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder-v2.0.apk
+
+固定链接（始终指向最新版本）：
 https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk
 
 也可在 **Actions → Build APK** 查看构建记录。
@@ -22,6 +27,8 @@ https://github.com/K-dji/red-packet-reminder/raw/apk/red-packet-reminder.apk
 2. 点 **「② 开启自动领取」**，在系统无障碍列表里开启「红包手速领取器」
 3. Android 13 及以上再点 **「③ 允许弹出通知」**
 4. 打开 **「极速自动领取」** 开关，点击延迟保持 `0 ms` 即为毫秒级
+5. 点 **「⑤ 允许后台运行」** 加入电池优化白名单；国产 ROM 另需允许「自启动」与「后台弹出界面」
+6. 开机自启已内置，手机重启后系统会自动重新绑定无障碍与通知监听，并拉起守护服务
 
 ## 提速要点
 
@@ -39,6 +46,8 @@ app/src/main/java/com/kb/redpacket/
 ├── RedPacketListenerService.kt  # 通知监听 + 秒跳聊天页 + 兜底响铃
 ├── RedPacketGrabService.kt      # 无障碍识别红包气泡/「开」按钮并点击
 ├── AlertSender.kt               # 全屏/响铃/震动提醒发送
+├── KeepAliveService.kt          # 前台守护服务，保活后台进程
+├── BootReceiver.kt              # 开机自启 / 应用更新后拉起守护
 └── Prefs.kt                     # 设置存储 + 跨服务跳转去重
 app/src/main/res/xml/accessibility_config.xml  # 无障碍事件配置
 ```

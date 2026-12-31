@@ -1,10 +1,13 @@
 package com.kb.redpacket
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Button
 import android.widget.SeekBar
@@ -27,6 +30,8 @@ class MainActivity : android.app.Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         AlertSender.ensureChannel(this)
+        KeepAliveService.ensureChannel(this)
+        KeepAliveService.start(this)
 
         statusText = findViewById(R.id.statusText)
         statsText = findViewById(R.id.statsText)
@@ -47,6 +52,7 @@ class MainActivity : android.app.Activity() {
             AlertSender.alert(this, "这是一条测试提醒，说明响铃/震动/全屏都正常 ✅")
             Toast.makeText(this, "测试提醒已发出，点击通知即可停止响铃", Toast.LENGTH_LONG).show()
         }
+        findViewById<Button>(R.id.btnBattery).setOnClickListener { requestBatteryWhitelist() }
 
         swAutoGrab.setOnCheckedChangeListener { _, checked ->
             if (updating) return@setOnCheckedChangeListener
@@ -112,7 +118,25 @@ class MainActivity : android.app.Activity() {
             !Prefs.autoGrab(this) -> "⚠️ 权限就绪，请打开「极速自动领取」开关"
             else -> "✅ 毫秒级自动领取已就绪（延迟 ${delayText()}）"
         }
-        statsText.text = "已触发领取：${Prefs.grabCount(this)} 次 · 无障碍：${if (a11yOn) "已开启" else "未开启"}"
+        val bgOn = isIgnoringBatteryOptimizations()
+        statsText.text = "已触发领取：${Prefs.grabCount(this)} 次 · 无障碍：${if (a11yOn) "已开启" else "未开启"}\n" +
+            "后台守护：${if (KeepAliveService.isRunning) "运行中" else "未运行"} · 电池优化白名单：${if (bgOn) "已加入" else "未加入"} · 开机自启：已启用"
+    }
+
+    private fun isIgnoringBatteryOptimizations(): Boolean {
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    private fun requestBatteryWhitelist() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:$packageName"))
+            )
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
     }
 
     private fun isAccessibilityEnabled(): Boolean {

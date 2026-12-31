@@ -43,6 +43,12 @@
             android:layout_height="wrap_content"
             android:text="④ 测试提醒效果" />
 
+        <Button
+            android:id="@+id/btnBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="⑤ 允许后台运行（电池优化白名单）" />
+
         <Switch
             android:id="@+id/swAutoGrab"
             android:layout_width="match_parent"
@@ -90,7 +96,7 @@
             android:layout_marginTop="16dp"
             android:textSize="13sp"
             android:lineSpacingExtra="3dp"
-            android:text="使用说明：\n1. 点「① 开启通知使用权」，勾选「红包手速领取器」\n2. 点「② 开启自动领取」，在系统无障碍列表里开启本应用\n3. 打开「极速自动领取」，延迟保持 0 ms 即为毫秒级\n4. 微信红包通知到达时秒跳聊天页，识别到「开 / 领取」立即点击\n\n提示：自动抢红包违反微信用户协议，存在封号风险，请自行评估使用。本应用不上传任何数据。" />
+            android:text="使用说明：\n1. 点「① 开启通知使用权」，勾选「红包手速领取器」\n2. 点「② 开启自动领取」，在系统无障碍列表里开启本应用\n3. 打开「极速自动领取」，延迟保持 0 ms 即为毫秒级\n4. 点「⑤ 允许后台运行」，并在系统设置里允许自启动/后台弹出界面\n5. 已支持开机自启，重启后自动恢复守护与监听\n\n提示：自动抢红包违反微信用户协议，存在封号风险，请自行评估使用。本应用不上传任何数据。" />
 
     </LinearLayout>
 </ScrollView>
